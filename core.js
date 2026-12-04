@@ -115,7 +115,6 @@ document.addEventListener('visibilitychange',()=>{if(document.visibilityState===
 /* ---------- task model ---------- */
 const cats=()=>S.cfg.cats&&S.cfg.cats.length?S.cfg.cats:DEFCATS;
 function myTasks(){const out=[];for(const r of S.tasks.values()){
-  if(S.user.role!=='admin'&&r.assignee!==S.user.id&&r.owner!==S.user.id)continue;
   if(S.user.role==='admin'){const f=S.filter;if(f==='me'&&!(r.assignee===S.user.id||(!r.assignee&&r.owner===S.user.id)))continue;if(f!=='all'&&f!=='me'&&r.assignee!==f&&!(!r.assignee&&r.owner===f))continue}
   out.push(r)}return out}
 function recKeys(t,a,b){const st=t.startDate;if(!st)return[];const r=t.rec;const from=a>st?a:st;let to=r.until&&r.until<b?r.until:b;const keys=[];if(from>to)return keys;

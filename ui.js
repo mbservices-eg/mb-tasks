@@ -94,7 +94,19 @@ function showLogin(err,forceChooser,opts){
    __fresh=true;boot()}
   catch(e){er.textContent=/Invalid login/i.test(e.message)?'البيانات غير صحيحة':(navigator.onLine?e.message:'لا يوجد اتصال بالإنترنت');$('#lGo').disabled=false}};
  $('#lEmail').focus()}
-function logout(){if(!confirm('تسجيل الخروج؟ ستبقى البيانات المحفوظة على الجهاز.'))return;setSession(null);localStorage.removeItem('mbt_local');location.reload()}
+function logout(){
+ if(!confirm('تسجيل الخروج؟ ستبقى البيانات المحفوظة على الجهاز.'))return;
+ try{setSession(null)}catch(e){}
+ try{localStorage.removeItem('mbt_local');localStorage.removeItem('mbt_login_mode')}catch(e){}
+ try{closeSheet()}catch(e){}
+ try{if(syncT)clearTimeout(syncT)}catch(e){}
+ S.mode='guest';S.user={id:'guest',email:'',name:'',role:'guest',approved:false};
+ S.tasks.clear();S.clients.clear();S.debts.clear();S.services.clear();S.set={};S.profiles=[];S.sync='idle';S.syncErr=null;S.__land=null;S.view='home';
+ __enter=null;__fresh=false;DB=null;
+ document.body.classList.remove('no-fab');
+ showLogin('',true);
+ try{window.scrollTo(0,0)}catch(e){}
+}
 
 /* ---------- shell ---------- */
 function startApp(){

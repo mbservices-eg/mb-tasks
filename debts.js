@@ -29,17 +29,24 @@ function vDebts(){
  if(q)L=L.filter(r=>((r.data.clientName||'')+' '+(r.data.reason||'')+' '+(r.data.notes||'')).includes(q));
  const open=all.filter(r=>remOf(r.data)>0),names=new Set(open.map(r=>r.data.clientId||r.data.clientName));
  const totAll=all.reduce((a,r)=>a+(+r.data.amount||0),0),totPaid=all.reduce((a,r)=>a+paidOf(r.data),0);
- const groups=new Map();for(const r of L){const k=r.data.clientId||r.data.clientName||'—';if(!groups.has(k))groups.set(k,[]);groups.get(k).push(r)}
- const gl=[...groups.values()].map(g=>({g:g.sort((a,b)=>(b.data.date||'').localeCompare(a.data.date||'')),rem:totalRem(g),name:g[0].data.clientName||'—'})).sort((a,b)=>b.rem-a.rem||a.name.localeCompare(b.name,'ar'));
+ const g=new Map();
+ for(const r of L){const d=r.data,k=d.clientId||d.clientName||'—';
+  if(!g.has(k))g.set(k,{cid:d.clientId||'',name:d.clientName||'—',owed:0,credit:0,openN:0,n:0});
+  const o=g.get(k);o.n++;const rm=remOf(d);o.owed+=rm;o.credit+=Math.max(0,paidOf(d)-(+d.amount||0));if(rm>0)o.openN++}
+ const rows=[...g.values()].map(x=>({...x,net:Math.round((x.owed-x.credit)*100)/100})).sort((a,b)=>Math.abs(b.net)-Math.abs(a.net)||a.name.localeCompare(b.name,'ar'));
+ const tOwed=all.reduce((a,r)=>a+remOf(r.data),0),tCredit=all.reduce((a,r)=>a+Math.max(0,paidOf(r.data)-(+r.data.amount||0)),0);
+ const n2=n=>Number(n||0).toLocaleString('en-US',{maximumFractionDigits:2});
  const tabs=[['open','غير مسددة'],['paid','مسددة'],['all','الكل']];
+ const drow=x=>`<div class="drow" data-act="d_client" data-cid="${E(x.cid)}" data-nm="${E(x.name)}"><button class="dplus" data-act="d_add" data-cid="${E(x.cid)}" data-nm="${E(x.name)}" aria-label="إضافة مبلغ">+</button><b class="dname">${E(x.name)}</b><span class="dcnt">${x.openN||x.n}</span><span class="dnet">${x.net>0?n2(x.net):x.net<0?'-'+n2(-x.net):'0'}</span><span class="dtri ${x.net<0?'up':'dn'}"></span></div>`;
  return `<div class="stats"><div class="stat s3" style="cursor:default"><b style="font-size:22px">${money(totalRem(open))}</b><span>إجمالي المتبقي</span><small>على العملاء حتى الآن</small></div><div class="stat s1" style="cursor:default"><b>${names.size}</b><span>عملاء مدينون</span><small>${open.length} دين غير مسدد</small></div><div class="stat s2" style="cursor:default"><b style="font-size:22px">${money(totPaid)}</b><span>إجمالي المسدد</span><small>من ${money(totAll)}</small></div></div>
  <div style="display:flex;gap:8px;align-items:center;margin-bottom:10px"><input type="search" id="dq" style="flex:1 1 auto;min-width:0;width:auto" placeholder="بحث باسم العميل أو سبب الدين" value="${E(q)}"><button class="btn" style="flex:0 0 auto" data-act="d_add">+ دين</button></div>
  <div class="seg" style="margin-bottom:12px">${tabs.map(([k,l])=>`<button class="${f===k?'on':''}" data-act="d_f" data-f="${k}">${l}</button>`).join('')}</div>
- ${gl.length?gl.map(x=>`<div class="card"><div class="row sp" style="margin-bottom:6px"><b>${E(x.name)}</b>${x.rem>0?`<span class="badge b-late">متبقي ${money(x.rem)}</span>`:'<span class="badge b-done">مسدد بالكامل</span>'}</div>${x.g.map(r=>{const d=r.data,st=dStat(d),rm=remOf(d);return `<div class="trow" data-act="d_open" data-id="${r.id}"><div class="tm">${fmtDs(d.date)}<small>${d.date?d.date.slice(0,4):''}</small></div><div class="tt"><b>${E(d.reason||'دين')}</b><span>المبلغ ${money(d.amount)}${paidOf(d)>0?' · مسدد '+money(paidOf(d)):''}${rm>0&&d.due?' · الاستحقاق '+fmtDs(d.due):''}</span></div><span class="badge ${DST[st][1]}">${st==='paid'?DST[st][0]:money(rm)}</span></div>`}).join('')}</div>`).join(''):`<div class="empty">${all.length?'لا توجد نتائج':'لا توجد ديون مسجلة. اضغط + دين لإضافة أول دين.'}</div>`}
- ${all.length?'<div style="margin-top:8px"><button class="btn ghost sm" data-act="d_csv">⬇ تصدير الديون CSV</button></div>':''}`}
+ ${rows.length?rows.map(drow).join(''):`<div class="empty">${all.length?'لا توجد نتائج':'لا توجد ديون مسجلة. اضغط + لإضافة أول مبلغ.'}</div>`}
+ ${all.length?`<div style="margin:10px 0 0"><button class="btn ghost sm" data-act="d_csv">⬇ تصدير الديون CSV</button></div>`:''}
+ <div class="dbar"><div class="dtot"><small>عليك</small><b>${n2(tCredit)}</b></div><div class="dtot"><small>لك</small><b>${n2(tOwed)}</b></div></div>`}
 
 function debtForm(d){const rec=d?S.debts.get(d):null,x=rec?rec.data:{};const cid=(typeof d==='object'&&d&&d.cid)||'';
- const pre=cid&&S.clients.get(cid)?S.clients.get(cid).data.name:(x.clientName||'');
+ const pre=cid&&S.clients.get(cid)?S.clients.get(cid).data.name:((typeof d==='object'&&d&&d.nm)||x.clientName||'');
  sheet(`<h2><span>${rec?'تعديل الدين':'دين جديد'}</span><button class="x" data-act="close">✕</button></h2>
  ${field('dcl','العميل *',`<input type="text" id="dcl" list="dcls" value="${E(pre)}" placeholder="اكتب الاسم أو اختر من العملاء"><datalist id="dcls">${[...new Set([...[...S.clients.values()].map(c=>c.data.name),...debtList().map(r=>r.data.clientName)])].filter(Boolean).map(n=>`<option value="${E(n)}">`).join('')}</datalist>`)}
  ${rec?'':field('dph','هاتف العميل (لو عميل جديد)',`<input type="tel" id="dph" dir="ltr">`)}
@@ -70,11 +77,11 @@ document.addEventListener('input',e=>{if(e.target.id==='dq'){S.dQ=e.target.value
 document.addEventListener('click',async e=>{const el=e.target.closest('[data-act^="d_"]');if(!el)return;const a=el.dataset.act,id=el.dataset.id;
  switch(a){
   case'd_f':S.dF=el.dataset.f;render();break;
-  case'd_add':debtForm(el.dataset.cid?{cid:el.dataset.cid}:null);break;
+  case'd_add':debtForm(el.dataset.cid?{cid:el.dataset.cid,nm:el.dataset.nm||''}:null);break;
   case'd_pick':{const t=$('#'+el.dataset.id),n=$('#'+el.dataset.id+'_n');if(n){n.value=isoFromDmy(t.value)||'';try{(n.showPicker?n.showPicker():n.click())}catch(_){n.click()}}break}
   case'd_open':debtSheet(id);break;
   case'd_edit':debtForm(id);break;
-  case'd_client':clientDebtSheet(el.dataset.cid);break;
+  case'd_client':{const cid=el.dataset.cid;if(cid&&S.clients.get(cid))clientDebtSheet(cid);else{S.dQ=el.dataset.nm||'';S.dF='all';render();window.scrollTo(0,0)}break}
   case'd_save':{const er=$('#derr');er.textContent='';const name=$('#dcl').value.trim(),amt=num($('#dam').value);
    if(!name){er.textContent='اكتب اسم العميل';return}if(!(amt>0)){er.textContent='اكتب مبلغًا صحيحًا أكبر من صفر';return}
    if($('#ddt')&&$('#ddt').value.trim()&&!dIso('ddt')){er.textContent='التاريخ غير صحيح — اكتبه يوم/شهر/سنة';return}

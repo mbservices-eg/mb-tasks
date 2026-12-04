@@ -23,7 +23,7 @@ const DEFCATS=['خدمات إلكترونية','خدمات حكومية','تصم
 
 /* ---------- storage ---------- */
 let DB=null;
-const S={user:null,mode:'local',tasks:new Map(),clients:new Map(),debts:new Map(),cfg:{cats:DEFCATS,sound:'bell',repeat:true,beforeDef:30,afterDef:30},profiles:[],view:'home',filter:'all',sync:'idle',lastSync:0,calMode:'month',calDate:today(),repSet:null,clientQ:'',logQ:'',taskQ:''};
+const S={user:null,mode:'local',tasks:new Map(),clients:new Map(),debts:new Map(),services:new Map(),set:{},cfg:{cats:DEFCATS,sound:'bell',repeat:true,beforeDef:30,afterDef:30},profiles:[],view:'home',filter:'all',sync:'idle',lastSync:0,calMode:'month',calDate:today(),repSet:null,clientQ:'',logQ:'',taskQ:''};
 function openDB(name){return new Promise((res,rej)=>{const r=indexedDB.open(name,1);r.onupgradeneeded=()=>{const d=r.result;const s=d.createObjectStore('recs',{keyPath:'id'});s.createIndex('kind','kind');d.createObjectStore('meta',{keyPath:'k'})};r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)})}
 const tx=(st,mode='readonly')=>DB.transaction(st,mode).objectStore(st);
 const prom=r=>new Promise((res,rej)=>{r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)});
@@ -32,8 +32,10 @@ const dbGet=id=>prom(tx('recs').get(id));
 const dbKind=k=>prom(tx('recs').index('kind').getAll(k));
 const metaGet=async k=>{const r=await prom(tx('meta').get(k));return r?r.v:undefined};
 const metaSet=(k,v)=>prom(tx('meta','readwrite').put({k,v}));
-async function loadAll(){S.tasks.clear();S.clients.clear();S.debts.clear();
+async function loadAll(){S.tasks.clear();S.clients.clear();S.debts.clear();S.services.clear();
  for(const r of await dbKind('debt'))if(!r.deleted)S.debts.set(r.id,r);
+ for(const r of await dbKind('service'))if(!r.deleted)S.services.set(r.id,r);
+ {const st=await dbGet('appset');S.set=(st&&!st.deleted)?(st.data||{}):{}}
  for(const r of await dbKind('task'))if(!r.deleted)S.tasks.set(r.id,r);
  for(const r of await dbKind('client'))if(!r.deleted)S.clients.set(r.id,r);
  const c=await dbGet('cfg');if(c&&c.data)Object.assign(S.cfg,c.data);
@@ -47,6 +49,8 @@ async function saveRec(kind,id,data,extra={}){
  if(kind==='task'){rec.deleted?S.tasks.delete(id):S.tasks.set(id,rec)}
  if(kind==='client'){rec.deleted?S.clients.delete(id):S.clients.set(id,rec)}
  if(kind==='debt'){rec.deleted?S.debts.delete(id):S.debts.set(id,rec)}
+ if(kind==='service'){rec.deleted?S.services.delete(id):S.services.set(id,rec)}
+ if(kind==='setting'){S.set=rec.deleted?{}:data}
  scheduleSync();return rec}
 const saveTask=(t,assignee)=>saveRec('task',t.id,t,{assignee:assignee!==undefined?assignee:undefined});
 async function delRec(rec){await saveRec(rec.kind,rec.id,rec.data,{deleted:true,assignee:rec.assignee})}

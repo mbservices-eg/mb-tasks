@@ -21,16 +21,24 @@ function onDataChanged(){if(hasSheet()){S.dirtyRender=true}else render()}
 async function boot(){
  if('serviceWorker' in navigator&&location.protocol.startsWith('http'))navigator.serviceWorker.register('sw.js').catch(()=>{});
  const sess=CFG.cloud?getSession():null;
+ const withPin=(go)=>{if(localStorage.getItem('mbt_pin'))pinScreen('unlock',go);else go()};
  if(sess){S.mode='cloud';DB=await openDB('mbt-'+sess.user.id);
   const prof=await metaGet('profile')||{};
   S.user={...sess.user,role:sess.user.email===CFG.admin?'admin':(prof.role||'staff'),approved:sess.user.email===CFG.admin?true:!!prof.approved,name:prof.name||sess.user.name||''};
   await loadAll();
   if(!S.user.approved){showWait();checkProfile();return}
-  startApp();checkProfile().then(sync)}
+  withPin(()=>{startApp();checkProfile().then(sync);if(navigator.storage&&navigator.storage.persist)navigator.storage.persist()})}
  else if(!CFG.cloud||localStorage.getItem('mbt_local')){S.mode='local';S.user={id:'local',email:'',name:'هذا الجهاز',role:'admin',approved:true};DB=await openDB('mbt-local');await loadAll();
-  const go=()=>{startApp();if(navigator.storage&&navigator.storage.persist)navigator.storage.persist()};
-  if(localStorage.getItem('mbt_pin'))pinScreen('unlock',go);else if(!localStorage.getItem('mbt_nopin'))pinScreen('set',go);else go()}
- else showLogin()}
+  withPin(()=>{startApp();if(navigator.storage&&navigator.storage.persist)navigator.storage.persist()})}
+ else withPin(()=>showLogin())}
+/* move data saved on this device (single-device mode) into the account on first sign-in */
+async function migrateLocal(uidNew){
+ try{if(indexedDB.databases){const l=await indexedDB.databases();if(!l.some(d=>d.name==='mbt-local'))return 0}
+  const src=await openDB('mbt-local');const all=await new Promise((res,rej)=>{const r=src.transaction('recs').objectStore('recs').getAll();r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)});
+  const dst=await openDB('mbt-'+uidNew);let n=0;
+  for(const r of all){if(r.owner==='local')r.owner=uidNew;if(r.assignee==='local')r.assignee=uidNew;r.dirty=1;r.updated_at=Math.max(r.updated_at||0,Date.now());
+   await new Promise((res,rej)=>{const t=dst.transaction('recs','readwrite').objectStore('recs');const g=t.get(r.id);g.onsuccess=()=>{if(g.result){res();return}const p=t.put(r);p.onsuccess=()=>{n++;res()};p.onerror=()=>rej(p.error)};g.onerror=()=>rej(g.error)})}
+  src.close();dst.close();localStorage.setItem('mbt_migrated','1');return n}catch(e){console.warn('migrate',e);return 0}}
 async function checkProfile(){
  try{const u=S.user;let pr=await api('/rest/v1/mbt_profiles?id=eq.'+u.id+'&select=*');let p=pr&&pr[0];
   if(!p){const isA=u.email===CFG.admin;p={id:u.id,email:u.email,name:u.name||u.email.split('@')[0],role:isA?'admin':'staff',approved:isA};
@@ -42,31 +50,23 @@ async function checkProfile(){
 function showWait(msg){$('#app').innerHTML='<div class="login"><div class="box"><img src="logo.svg" alt=""><h1>MB Tech Tasks</h1><p>'+E(msg||'حسابك في انتظار موافقة المدير. بعد الموافقة اضغط تحديث.')+'</p><button class="btn" style="width:100%" id="wRefresh">تحديث</button><button class="btn ghost" style="width:100%;margin-top:8px" data-act="logout">خروج</button></div></div>';$('#wRefresh').onclick=()=>checkProfile()}
 function showLogin(err){
  $('#app').innerHTML=`<div class="login"><div class="box"><img src="logo.svg" alt=""><h1>MB Tech Tasks</h1><p>نظام إدارة المهام والمواعيد والأعمال<br>مركز إم بي للخدمات الإلكترونية</p>
- <div class="seg" style="margin-bottom:12px"><button class="on" id="tLogin">دخول</button><button id="tSign">حساب موظف جديد</button></div>
- <div id="nameWrap" style="display:none"><label class="f"><span>الاسم</span><input type="text" id="lName" autocomplete="name"></label></div>
+ 
  <label class="f"><span>البريد الإلكتروني</span><input type="email" id="lEmail" autocomplete="username" dir="ltr"></label>
  <label class="f"><span>كلمة المرور</span><input type="password" id="lPass" autocomplete="current-password" dir="ltr"></label>
  <div class="err" id="lErr">${E(err||'')}</div>
  <button class="btn" style="width:100%" id="lGo">دخول</button>
- <button class="btn ghost" style="width:100%;margin-top:8px" id="lLocal">استخدام على هذا الجهاز فقط (بدون حساب)</button>
- <p class="sm muted" style="margin-top:12px">بياناتك خاصة: لا يقرؤها إلا أصحاب الحسابات المصرّح لهم.</p></div></div>`;
- let sign=false;
- $('#tLogin').onclick=()=>{sign=false;$('#tLogin').className='on';$('#tSign').className='';$('#nameWrap').style.display='none';$('#lGo').textContent='دخول'};
- $('#tSign').onclick=()=>{sign=true;$('#tSign').className='on';$('#tLogin').className='';$('#nameWrap').style.display='block';$('#lGo').textContent='إنشاء الحساب'};
+ <button class="btn ghost" style="width:100%;margin-top:8px" id="lLocal">متابعة على هذا الجهاز فقط (بدون حساب)</button>
+ <p class="sm muted" style="margin-top:12px">بياناتك خاصة: لا يقرؤها إلا أصحاب الحسابات المصرّح لهم. إذا كان لديك مهام محفوظة على هذا الجهاز فسيتم نقلها لحسابك عند أول دخول.</p></div></div>`;
+ 
  $('#lLocal').onclick=()=>{localStorage.setItem('mbt_local','1');boot()};
  $('#lGo').onclick=async()=>{const em=$('#lEmail').value.trim().toLowerCase(),pw=$('#lPass').value;const er=$('#lErr');er.textContent='';
   if(!em||!pw){er.textContent='اكتب البريد وكلمة المرور';return}
   $('#lGo').disabled=true;
-  try{let j;
-   if(sign){const nm=$('#lName').value.trim();if(!nm){er.textContent='اكتب الاسم';$('#lGo').disabled=false;return}
-    j=await authCall('signup',{email:em,password:pw,data:{name:nm}});
-    if(!j.access_token){er.textContent='تم إنشاء الحساب. افتح رسالة التأكيد في بريدك ثم ادخل.';$('#lGo').disabled=false;return}
-    if(!j.user)j.user=j}
-   else j=await authCall('token?grant_type=password',{email:em,password:pw});
-   const s=mkSession(j);if(sign)s.user.name=$('#lName').value.trim();setSession(s);localStorage.removeItem('mbt_local');
-   if(sign){const d=await openDB('mbt-'+s.user.id);DB=d;await metaSet('profile',{role:'staff',approved:false,name:s.user.name});d.close()}
+  try{const j=await authCall('token?grant_type=password',{email:em,password:pw});
+   const sn=mkSession(j);setSession(sn);localStorage.removeItem('mbt_local');
+   const n=await migrateLocal(sn.user.id);
    boot()}
-  catch(e){er.textContent=/Invalid login/i.test(e.message)?'البريد أو كلمة المرور غير صحيحة':e.message;$('#lGo').disabled=false}}}
+  catch(e){er.textContent=/Invalid login/i.test(e.message)?'البريد أو كلمة المرور غير صحيحة':(navigator.onLine?e.message:'لا يوجد اتصال بالإنترنت');$('#lGo').disabled=false}}}
 function logout(){if(!confirm('تسجيل الخروج؟ ستبقى البيانات المحفوظة على الجهاز.'))return;setSession(null);localStorage.removeItem('mbt_local');location.reload()}
 
 /* ---------- shell ---------- */

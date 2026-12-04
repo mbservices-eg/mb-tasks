@@ -14,7 +14,7 @@ const dfield=(id,l,iso)=>field(id,l,`<div style="display:flex;gap:6px;align-item
 const debtList=()=>[...S.debts.values()];
 const debtsOfClient=c=>debtList().filter(r=>(r.data.clientId&&r.data.clientId===c.id)||(!r.data.clientId&&r.data.clientName===c.data.name));
 const totalRem=list=>list.reduce((a,r)=>a+remOf(r.data),0);
-S.dF='open';S.dQ='';
+S.dF='all';S.dQ='';
 
 function debtsHomeCard(){const L=debtList().filter(r=>remOf(r.data)>0);const names=new Set(L.map(r=>r.data.clientId||r.data.clientName));
  return `<div class="card" data-act="nav" data-v="debts" style="cursor:pointer"><h3>ديون العملاء · المتبقي</h3>${L.length?`<div class="row sp"><b style="font-size:22px;color:#991b1b">${money(totalRem(L))}</b><span class="sm muted">متبقي على ${names.size} عميل · ${L.length} دين غير مسدد</span></div>`:'<div class="empty">لا توجد ديون غير مسددة</div>'}</div>`}
@@ -77,7 +77,7 @@ document.addEventListener('input',e=>{if(e.target.id==='dq'){S.dQ=e.target.value
 document.addEventListener('click',async e=>{const el=e.target.closest('[data-act^="d_"]');if(!el)return;const a=el.dataset.act,id=el.dataset.id;
  switch(a){
   case'd_f':S.dF=el.dataset.f;render();break;
-  case'd_add':debtForm(el.dataset.cid?{cid:el.dataset.cid,nm:el.dataset.nm||''}:null);break;
+  case'd_add':debtForm((el.dataset.cid||el.dataset.nm)?{cid:el.dataset.cid||'',nm:el.dataset.nm||''}:null);break;
   case'd_pick':{const t=$('#'+el.dataset.id),n=$('#'+el.dataset.id+'_n');if(n){n.value=isoFromDmy(t.value)||'';try{(n.showPicker?n.showPicker():n.click())}catch(_){n.click()}}break}
   case'd_open':debtSheet(id);break;
   case'd_edit':debtForm(id);break;

@@ -1,6 +1,7 @@
 'use strict';
 const CFG={url:'https://sqxhttkblxkwvxckniev.supabase.co',key:'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InNxeGh0dGtibHhrd3Z4Y2tuaWV2Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTU3MzQ3MDcsImV4cCI6MjExMTMxMDcwN30.mdCY56cK6M_eD9OGzvT7lCJOQj5jFrTyVR5M92DnBUw',admin:'mrbasem2781989@gmail.com',cloud:true};
 const $=(s,r=document)=>r.querySelector(s);
+const logoSrc=()=>((S.set&&S.set.logo)||'logo.svg');
 const E=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,9);
 const p2=n=>String(n).padStart(2,'0');
@@ -23,7 +24,7 @@ const DEFCATS=['خدمات إلكترونية','خدمات حكومية','تصم
 
 /* ---------- storage ---------- */
 let DB=null;
-const S={user:null,mode:'local',tasks:new Map(),clients:new Map(),debts:new Map(),services:new Map(),set:{},cfg:{cats:DEFCATS,sound:'bell',repeat:true,beforeDef:30,afterDef:30},profiles:[],view:'home',filter:'all',sync:'idle',lastSync:0,calMode:'month',calDate:today(),repSet:null,clientQ:'',logQ:'',taskQ:''};
+const S={user:null,mode:'local',tasks:new Map(),clients:new Map(),debts:new Map(),services:new Map(),backups:new Map(),set:{},cfg:{cats:DEFCATS,sound:'bell',repeat:true,beforeDef:30,afterDef:30},profiles:[],view:'home',filter:'all',sync:'idle',lastSync:0,calMode:'month',calDate:today(),repSet:null,clientQ:'',logQ:'',taskQ:''};
 function openDB(name){return new Promise((res,rej)=>{const r=indexedDB.open(name,1);r.onupgradeneeded=()=>{const d=r.result;const s=d.createObjectStore('recs',{keyPath:'id'});s.createIndex('kind','kind');d.createObjectStore('meta',{keyPath:'k'})};r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)})}
 const tx=(st,mode='readonly')=>DB.transaction(st,mode).objectStore(st);
 const prom=r=>new Promise((res,rej)=>{r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)});
@@ -35,6 +36,7 @@ const metaSet=(k,v)=>prom(tx('meta','readwrite').put({k,v}));
 async function loadAll(){S.tasks.clear();S.clients.clear();S.debts.clear();S.services.clear();
  for(const r of await dbKind('debt'))if(!r.deleted)S.debts.set(r.id,r);
  for(const r of await dbKind('service'))if(!r.deleted)S.services.set(r.id,r);
+ for(const r of await dbKind('backup'))if(!r.deleted)S.backups.set(r.id,r);
  {const st=await dbGet('appset');S.set=(st&&!st.deleted)?(st.data||{}):{}}
  for(const r of await dbKind('task'))if(!r.deleted)S.tasks.set(r.id,r);
  for(const r of await dbKind('client'))if(!r.deleted)S.clients.set(r.id,r);
@@ -50,6 +52,7 @@ async function saveRec(kind,id,data,extra={}){
  if(kind==='client'){rec.deleted?S.clients.delete(id):S.clients.set(id,rec)}
  if(kind==='debt'){rec.deleted?S.debts.delete(id):S.debts.set(id,rec)}
  if(kind==='service'){rec.deleted?S.services.delete(id):S.services.set(id,rec)}
+ if(kind==='backup'){rec.deleted?S.backups.delete(id):S.backups.set(id,rec)}
  if(kind==='setting'){S.set=rec.deleted?{}:data}
  scheduleSync();return rec}
 const saveTask=(t,assignee)=>saveRec('task',t.id,t,{assignee:assignee!==undefined?assignee:undefined});

@@ -73,7 +73,16 @@ async function sync(){
  if(!navigator.onLine){S.sync='off';paintSync();return}
  syncing=true;S.sync='busy';paintSync();
  try{
-  const dirty=(await prom(tx('recs').getAll())).filter(r=>r.dirty);
+  let dirty=(await prom(tx('recs').getAll())).filter(r=>r.dirty);
+  let conflict=false;
+  if(dirty.length){
+   const ids=dirty.map(r=>r.id);
+   const srv=await api('/rest/v1/mbt_records?select=id,updated_at&id=in.('+ids.map(encodeURIComponent).join(',')+')');
+   const sm=new Map((srv||[]).map(r=>[r.id,r.updated_at]));
+   const newer=ids.filter(id=>sm.has(id)&&sm.get(id)>((dirty.find(r=>r.id===id)||{}).updated_at||0));
+   if(newer.length){const rows=await api('/rest/v1/mbt_records?select=*&id=in.('+newer.map(encodeURIComponent).join(',')+')');
+    for(const r of rows||[])await dbPut({...r,dirty:0});conflict=true}
+   dirty=dirty.filter(r=>!newer.includes(r.id))}
   for(let i=0;i<dirty.length;i+=20){const b=dirty.slice(i,i+20);
    await api('/rest/v1/mbt_records?on_conflict=id',{method:'POST',headers:{Prefer:'resolution=merge-duplicates,return=minimal'},body:JSON.stringify(b.map(r=>({id:r.id,kind:r.kind,owner:r.owner,assignee:r.assignee||null,data:r.data,updated_at:r.updated_at,deleted:!!r.deleted})))});
    for(const r of b){const cur=await dbGet(r.id);if(cur&&cur.updated_at===r.updated_at){cur.dirty=0;await dbPut(cur)}}}
@@ -88,7 +97,7 @@ async function sync(){
    const mx=rows[rows.length-1].updated_at;if(mx<=last&&rows.length<300)break;if(mx<=last)break;last=mx;if(rows.length<300)break}
   S.last=last;await metaSet('last',last);
   try{const pr=await api('/rest/v1/mbt_profiles?select=*');S.profiles=pr||[];await metaSet('profiles',S.profiles)}catch(e){}
-  if(changed)await loadAll();
+  if(changed||conflict)await loadAll();
   S.sync='ok';S.lastSync=Date.now();await metaSet('lastSync',S.lastSync);
   if(changed&&typeof onDataChanged==='function')onDataChanged();
  }catch(e){console.warn('sync',e);S.sync=navigator.onLine?'err':'off';S.syncErr=String(e.message||e)}

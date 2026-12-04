@@ -9,6 +9,7 @@ const IC={
  set:'<circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M19 5l-2 2M7 17l-2 2"/>',
  debts:'<rect x="3" y="6" width="18" height="13" rx="2"/><path d="M3 10h18M16 15h2"/>',
  shield:'<path d="M12 3l8 3v6c0 5-3.6 8-8 9-4.4-1-8-4-8-9V6z"/><path d="M9 12l2 2 4-4"/>',
+ exit:'<path d="M15 4h3a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-3M10 8l-4 4 4 4M6 12h9"/>',
  user:'<circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 3.6-6 8-6s8 2 8 6"/>',
  plus:'<path d="M12 5v14M5 12h14"/>'};
 const ico=n=>'<svg class="i" viewBox="0 0 24 24">'+IC[n]+'</svg>';
@@ -98,7 +99,7 @@ function logout(){if(!confirm('تسجيل الخروج؟ ستبقى البيان
 /* ---------- shell ---------- */
 function startApp(){
  $('#app').innerHTML=`<div class="shell"><aside class="side"><div class="brand"><img src="logo.svg" alt="">${E((S.set&&S.set.short)||'MB Tech Tasks')}</div><button class="addb" data-act="add">${ico('plus')} إضافة مهمة</button><div id="sideNav"></div><div style="flex:1"></div><div class="sm" style="color:#9fb4e6;padding:8px" id="sideUser"></div></aside>
- <div class="main"><header class="top"><img class="logo" src="logo.svg" alt=""><h1 id="ttl"></h1><div id="filt"></div><div class="syncb" id="syncb" data-act="sync"></div></header><div class="page" id="page"></div></div>
+ <div class="main"><header class="top"><img class="logo" src="logo.svg" alt=""><h1 id="ttl"></h1><div id="filt"></div><div class="syncb" id="syncb" data-act="sync"></div><button class="lgout" data-act="logout" aria-label="تسجيل الخروج" title="تسجيل الخروج">${ico('exit')}</button></header><div class="page" id="page"></div></div>
  <nav class="nav" id="bnav"></nav><button class="fab" data-act="add" aria-label="إضافة مهمة">${ico('plus')}</button></div>`;
  render();paintSync();tick();if(S.__land){S.view=S.__land;S.__land=null;render()}
  if(S.mode==='cloud'&&!S.__t){}}

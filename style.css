@@ -28,6 +28,7 @@ svg.i{width:22px;height:22px;stroke:currentColor;fill:none;stroke-width:1.9;stro
 .nav button.on::before{content:'';position:absolute;top:0;width:28px;height:3px;border-radius:0 0 4px 4px;background:var(--sky)}
 .nav svg.i{width:21px;height:21px}
 .fab{position:fixed;bottom:78px;left:16px;width:58px;height:58px;border-radius:50%;background:linear-gradient(135deg,var(--sky),var(--b2));color:#fff;display:flex;align-items:center;justify-content:center;box-shadow:0 8px 22px #0b3d9166;z-index:31}
+body.no-fab .fab{display:none}
 .fab svg.i{width:28px;height:28px;stroke-width:2.4}
 @media(min-width:900px){
  .side{display:flex;flex-direction:column;width:230px;background:var(--navy);color:#fff;position:sticky;top:0;height:100vh;padding:18px 12px;gap:4px}

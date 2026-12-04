@@ -111,8 +111,8 @@ function logout(){
 /* ---------- shell ---------- */
 function startApp(){
  $('#app').innerHTML=`<div class="shell"><aside class="side"><div class="brand"><img src="${logoSrc()}" alt="" style="object-fit:contain">${E((S.set&&S.set.short)||'MB Tech Tasks')}</div><button class="addb" data-act="add">${ico('plus')} إضافة مهمة</button><div id="sideNav"></div><div style="flex:1"></div><div class="sm" style="color:#9fb4e6;padding:8px" id="sideUser"></div></aside>
- <div class="main"><header class="top"><img class="logo" src="${logoSrc()}" alt="" style="object-fit:contain"><h1 id="ttl"></h1><div id="filt"></div><div class="syncb" id="syncb" data-act="sync"></div><button class="lgout" data-act="logout" aria-label="تسجيل الخروج" title="تسجيل الخروج">${ico('exit')}</button></header><div class="page" id="page"></div></div>
- <nav class="nav" id="bnav"></nav><button class="fab" data-act="add" aria-label="إضافة مهمة">${ico('plus')}</button></div>`;
+ <div class="main"><nav class="nav" id="bnav"></nav><header class="top"><img class="logo" src="${logoSrc()}" alt="" style="object-fit:contain"><h1 id="ttl"></h1><div id="filt"></div><div class="syncb" id="syncb" data-act="sync"></div><button class="lgout" data-act="logout" aria-label="تسجيل الخروج" title="تسجيل الخروج">${ico('exit')}</button></header><div class="page" id="page"></div></div>
+ <button class="fab" data-act="add" aria-label="إضافة مهمة">${ico('plus')}</button></div>`;
  render();paintSync();tick();if(S.__land){S.view=S.__land;S.__land=null;render()}
  setTimeout(()=>{try{maybeAutoBackup()}catch(e){}},5000)
  if(S.mode==='cloud'&&!S.__t){}}

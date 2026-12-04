@@ -8,10 +8,12 @@ const IC={
  rep:'<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>',
  set:'<circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M19 5l-2 2M7 17l-2 2"/>',
  debts:'<rect x="3" y="6" width="18" height="13" rx="2"/><path d="M3 10h18M16 15h2"/>',
+ shield:'<path d="M12 3l8 3v6c0 5-3.6 8-8 9-4.4-1-8-4-8-9V6z"/><path d="M9 12l2 2 4-4"/>',
+ user:'<circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 3.6-6 8-6s8 2 8 6"/>',
  plus:'<path d="M12 5v14M5 12h14"/>'};
 const ico=n=>'<svg class="i" viewBox="0 0 24 24">'+IC[n]+'</svg>';
-const NAV=[['home','الرئيسية'],['today','مهامي اليوم'],['cal','التقويم'],['clients','العملاء'],['debts','الديون'],['log','سجل الإنجاز'],['rep','التقارير'],['set','الإعدادات']];
-const VT={home:'الرئيسية',today:'مهامي اليوم',cal:'التقويم والمواعيد',clients:'دفتر العملاء',debts:'ديون العملاء',log:'سجل الإنجاز',rep:'التقارير والإحصائيات',set:'الإعدادات'};
+const NAV=[['home','الرئيسية'],['today','مهامي اليوم'],['cal','التقويم'],['clients','العملاء'],['debts','الديون'],['log','سجل الإنجاز'],['rep','التقارير'],['admin','الإدارة'],['set','الإعدادات']];
+const VT={home:'الرئيسية',today:'مهامي اليوم',cal:'التقويم والمواعيد',clients:'دفتر العملاء',debts:'ديون العملاء',log:'سجل الإنجاز',rep:'التقارير والإحصائيات',admin:'الإدارة والتحكم',set:'الإعدادات'};
 function toast(m){const d=document.createElement('div');d.className='toast';d.textContent=m;document.body.appendChild(d);setTimeout(()=>d.remove(),2600)}
 function sheet(html){closeSheet();const d=document.createElement('div');d.className='ov';d.id='ovl';d.innerHTML='<div class="sh">'+html+'</div>';d.addEventListener('mousedown',e=>{if(e.target===d)closeSheet()});document.body.appendChild(d);return d}
 function closeSheet(){const o=$('#ovl');if(o)o.remove();if(S.dirtyRender){S.dirtyRender=false;render()}}
@@ -49,43 +51,55 @@ async function checkProfile(){
   if(!was&&p.approved){startApp();sync()}else if(!p.approved)showWait()}
  catch(e){console.warn('profile',e);if(!S.user.approved&&!$('.shell'))showWait(String(e.message).includes('PGRST')||/relation|404/.test(e.message)?'قاعدة البيانات لم تُجهَّز بعد (جداول المزامنة). تواصل مع المدير.':'تعذر الاتصال. جرّب لاحقًا.')}}
 function showWait(msg){$('#app').innerHTML='<div class="login"><div class="box"><img src="logo.svg" alt=""><h1>MB Tech Tasks</h1><p>'+E(msg||'حسابك في انتظار موافقة المدير. بعد الموافقة اضغط تحديث.')+'</p><button class="btn" style="width:100%" id="wRefresh">تحديث</button><button class="btn ghost" style="width:100%;margin-top:8px" data-act="logout">خروج</button></div></div>';$('#wRefresh').onclick=()=>checkProfile()}
-function showLogin(err){
- $('#app').innerHTML=`<div class="login"><div class="box"><img src="logo.svg" alt=""><h1>MB Tech Tasks</h1><p>نظام إدارة المهام والمواعيد والأعمال<br>مركز إم بي للخدمات الإلكترونية</p>
- 
- <label class="f"><span>البريد الإلكتروني</span><input type="email" id="lEmail" autocomplete="username" dir="ltr"></label>
+async function resolveLogin(v){v=String(v||'').trim();if(!v||v.includes('@'))return v.toLowerCase();
+ try{const r=await fetch(CFG.url+'/rest/v1/rpc/mbt_login_email',{method:'POST',headers:{apikey:CFG.key,'Content-Type':'application/json'},body:JSON.stringify({p_user:v})});if(!r.ok)return '';const j=await r.json();return typeof j==='string'?j.toLowerCase():''}catch(e){return ''}}
+function showLogin(err,forceChooser){
+ const mode=(!forceChooser&&localStorage.getItem('mbt_login_mode'))||'';
+ const admin=mode==='admin';
+ $('#app').innerHTML=`<div class="login"><div class="box"><img src="logo.svg" alt=""><h1>${E((S.set&&S.set.short)||'MB Tech Tasks')}</h1><p>نظام إدارة المهام والمواعيد والأعمال<br>${E((S.set&&S.set.name)||'مركز إم بي للخدمات الإلكترونية')}</p>
+ ${mode?`<div class="lhead"><button class="btn ghost sm" id="lBack">تغيير</button><b>${admin?'دخول الإدارة':'دخول الموظف'}</b></div>
+ <label class="f"><span>${admin?'البريد الإلكتروني':'اسم الدخول'}</span><input type="text" id="lEmail" autocomplete="username" dir="ltr" placeholder="${admin?'you@example.com':'mb أو zad'}"></label>
  <label class="f"><span>كلمة المرور</span><input type="password" id="lPass" autocomplete="current-password" dir="ltr"></label>
  <div class="err" id="lErr">${E(err||'')}</div>
- <button class="btn" style="width:100%" id="lGo">دخول</button>
+ <button class="btn" style="width:100%" id="lGo">دخول</button>`
+ :`<div class="lgrid"><button class="lcard" id="lAdmin">${ico('shield')}<b>دخول الإدارة</b><span>بالبريد الإلكتروني</span></button><button class="lcard" id="lStaff">${ico('user')}<b>دخول الموظف</b><span>باسم الدخول</span></button></div>`}
  <button class="btn ghost" style="width:100%;margin-top:8px" id="lLocal">متابعة على هذا الجهاز فقط (بدون حساب)</button>
  <p class="sm muted" style="margin-top:12px">بياناتك خاصة: لا يقرؤها إلا أصحاب الحسابات المصرّح لهم. إذا كان لديك مهام محفوظة على هذا الجهاز فسيتم نقلها لحسابك عند أول دخول.</p></div></div>`;
- 
  $('#lLocal').onclick=()=>{localStorage.setItem('mbt_local','1');boot()};
- $('#lGo').onclick=async()=>{const em=$('#lEmail').value.trim().toLowerCase(),pw=$('#lPass').value;const er=$('#lErr');er.textContent='';
-  if(!em||!pw){er.textContent='اكتب البريد وكلمة المرور';return}
+ if(!mode){
+  $('#lAdmin').onclick=()=>{localStorage.setItem('mbt_login_mode','admin');showLogin('')};
+  $('#lStaff').onclick=()=>{localStorage.setItem('mbt_login_mode','staff');showLogin('')};
+  return}
+ $('#lBack').onclick=()=>{localStorage.removeItem('mbt_login_mode');showLogin('',true)};
+ $('#lGo').onclick=async()=>{const em=$('#lEmail').value.trim(),pw=$('#lPass').value;const er=$('#lErr');er.textContent='';
+  if(!em||!pw){er.textContent=(admin?'اكتب البريد':'اكتب اسم الدخول')+' وكلمة المرور';return}
   $('#lGo').disabled=true;
-  try{const j=await authCall('token?grant_type=password',{email:em,password:pw});
+  try{const rl=await resolveLogin(em);if(!rl){er.textContent=admin?'البريد غير صحيح':'اسم الدخول غير موجود';$('#lGo').disabled=false;return}
+   const j=await authCall('token?grant_type=password',{email:rl,password:pw});
    const sn=mkSession(j);setSession(sn);localStorage.removeItem('mbt_local');
-   const n=await migrateLocal(sn.user.id);
+   await migrateLocal(sn.user.id);
+   S.__land=admin?'admin':'home';
    boot()}
-  catch(e){er.textContent=/Invalid login/i.test(e.message)?'البريد أو كلمة المرور غير صحيحة':(navigator.onLine?e.message:'لا يوجد اتصال بالإنترنت');$('#lGo').disabled=false}}}
+  catch(e){er.textContent=/Invalid login/i.test(e.message)?'البيانات غير صحيحة':(navigator.onLine?e.message:'لا يوجد اتصال بالإنترنت');$('#lGo').disabled=false}};
+ $('#lEmail').focus()}
 function logout(){if(!confirm('تسجيل الخروج؟ ستبقى البيانات المحفوظة على الجهاز.'))return;setSession(null);localStorage.removeItem('mbt_local');location.reload()}
 
 /* ---------- shell ---------- */
 function startApp(){
- $('#app').innerHTML=`<div class="shell"><aside class="side"><div class="brand"><img src="logo.svg" alt="">MB Tech Tasks</div><button class="addb" data-act="add">${ico('plus')} إضافة مهمة</button><div id="sideNav"></div><div style="flex:1"></div><div class="sm" style="color:#9fb4e6;padding:8px" id="sideUser"></div></aside>
+ $('#app').innerHTML=`<div class="shell"><aside class="side"><div class="brand"><img src="logo.svg" alt="">${E((S.set&&S.set.short)||'MB Tech Tasks')}</div><button class="addb" data-act="add">${ico('plus')} إضافة مهمة</button><div id="sideNav"></div><div style="flex:1"></div><div class="sm" style="color:#9fb4e6;padding:8px" id="sideUser"></div></aside>
  <div class="main"><header class="top"><img class="logo" src="logo.svg" alt=""><h1 id="ttl"></h1><div id="filt"></div><div class="syncb" id="syncb" data-act="sync"></div></header><div class="page" id="page"></div></div>
  <nav class="nav" id="bnav"></nav><button class="fab" data-act="add" aria-label="إضافة مهمة">${ico('plus')}</button></div>`;
- render();paintSync();tick();
+ render();paintSync();tick();if(S.__land){S.view=S.__land;S.__land=null;render()}
  if(S.mode==='cloud'&&!S.__t){}}
-const navItems=()=>NAV;
+const navItems=()=>NAV.filter(([k])=>k!=='admin'||S.user.role==='admin').filter(([k])=>k!=='debts'||S.user.role==='admin'||(S.set&&S.set.debtsStaff!==false));
 function navHtml(){return navItems().map(([k,l])=>`<button class="${S.view===k?'on':''}" data-act="nav" data-v="${k}">${ico(k)}<span>${l}</span></button>`).join('')}
 function render(){
  if(!$('#page'))return;
  $('#sideNav').innerHTML=navHtml();$('#bnav').innerHTML=navItems().map(([k,l])=>`<button class="${S.view===k?'on':''}" data-act="nav" data-v="${k}">${ico(k)}<span>${l.replace('مهامي ','').replace('سجل ','')}</span></button>`).join('');
- document.body.classList.toggle('no-fab',S.view==='debts');
- $('#ttl').textContent=VT[S.view];$('#sideUser').textContent=(S.user.name||S.user.email||'')+(S.user.role==='admin'?' · مدير':' · موظف');
+ document.body.classList.toggle('no-fab',S.view==='debts'||S.view==='admin');
+ $('#ttl').textContent=VT[S.view];document.title=(S.set&&S.set.short)||'MB Tech Tasks';$('#sideUser').textContent=(S.user.name||S.user.email||'')+(S.user.role==='admin'?' · مدير':' · موظف');
  const f=$('#filt');if(S.view!=='debts'&&S.user.role==='admin'&&S.profiles.filter(p=>p.approved&&p.id!==S.user.id).length){f.innerHTML='<select id="fsel"><option value="all">الكل</option><option value="me">مهامي</option>'+S.profiles.filter(p=>p.approved&&p.id!==S.user.id).map(p=>`<option value="${p.id}">${E(p.name||p.email)}</option>`).join('')+'</select>';$('#fsel').value=S.filter;$('#fsel').onchange=e=>{S.filter=e.target.value;render()}}else f.innerHTML='';
- const V={home:vHome,today:vToday,cal:vCal,clients:vClients,debts:vDebts,log:vLog,rep:vRep,set:vSet}[S.view];$('#page').innerHTML=V();paintSync();
+ const V={home:vHome,today:vToday,cal:vCal,clients:vClients,debts:vDebts,log:vLog,rep:vRep,admin:vAdmin,set:vSet}[S.view];$('#page').innerHTML=V();paintSync();
  if(S.view==='rep')bindRep()}
 function assTag(r){if(S.user.role!=='admin'||!S.profiles.length)return'';const a=r.assignee||r.owner;return a&&a!==S.user.id?' · 👤 '+E(staffName(a)):''}
 function trow(o,showDate){const t=o.t,late=isLate(o),st=stOf(o);

@@ -28,7 +28,7 @@ async function boot(){
  const withPin=(go)=>{if(localStorage.getItem('mbt_pin'))pinScreen('unlock',go);else go()};
  if(sess){S.mode='cloud';DB=await openDB('mbt-'+sess.user.id);
   const prof=await metaGet('profile')||{};
-  S.user={...sess.user,role:sess.user.email===CFG.admin?'admin':(prof.role||'staff'),approved:sess.user.email===CFG.admin?true:!!prof.approved,name:prof.name||sess.user.name||'',username:prof.username||'',job:prof.job||''};
+  S.user={...sess.user,role:sess.user.email===CFG.admin?'admin':(prof.role||'staff'),approved:sess.user.email===CFG.admin?true:!!prof.approved,name:prof.name||sess.user.name||''};
   await loadAll();
   if(!S.user.approved){showWait();checkProfile();return}
   const enter=()=>{startApp();checkProfile().then(sync);if(navigator.storage&&navigator.storage.persist)navigator.storage.persist()};
@@ -49,10 +49,10 @@ async function migrateLocal(uidNew){
   src.close();dst.close();localStorage.setItem('mbt_migrated','1');return n}catch(e){console.warn('migrate',e);return 0}}
 async function checkProfile(){
  try{const u=S.user;let pr=await api('/rest/v1/mbt_profiles?id=eq.'+u.id+'&select=*');let p=pr&&pr[0];
-  if(!p){const isA=u.email===CFG.admin;p={id:u.id,email:u.email,name:u.name||u.username||(u.email||'').split('@')[0],role:isA?'admin':'staff',approved:isA};
+  if(!p){const isA=u.email===CFG.admin;p={id:u.id,email:u.email,name:u.name||u.email.split('@')[0],role:isA?'admin':'staff',approved:isA};
    await api('/rest/v1/mbt_profiles',{method:'POST',headers:{Prefer:'return=minimal'},body:JSON.stringify(p)})}
   const was=S.user.approved;
-  S.user.role=p.role;S.user.approved=!!p.approved;S.user.name=p.name||S.user.name;S.user.username=p.username||S.user.username||'';S.user.job=p.job||'';await metaSet('profile',{role:p.role,approved:!!p.approved,name:p.name,username:p.username||'',job:p.job||''});
+  S.user.role=p.role;S.user.approved=!!p.approved;S.user.name=p.name||S.user.name;await metaSet('profile',{role:p.role,approved:!!p.approved,name:p.name});
   if(!was&&p.approved){startApp();sync()}else if(!p.approved)showWait()}
  catch(e){console.warn('profile',e);if(!S.user.approved&&!$('.shell'))showWait(String(e.message).includes('PGRST')||/relation|404/.test(e.message)?'قاعدة البيانات لم تُجهَّز بعد (جداول المزامنة). تواصل مع المدير.':'تعذر الاتصال. جرّب لاحقًا.')}}
 function showWait(msg){$('#app').innerHTML='<div class="login"><div class="box"><img src="logo.svg" alt=""><h1>MB Tech Tasks</h1><p>'+E(msg||'حسابك في انتظار موافقة المدير. بعد الموافقة اضغط تحديث.')+'</p><button class="btn" style="width:100%" id="wRefresh">تحديث</button><button class="btn ghost" style="width:100%;margin-top:8px" data-act="logout">خروج</button></div></div>';$('#wRefresh').onclick=()=>checkProfile()}
@@ -66,13 +66,13 @@ function showLogin(err,forceChooser,opts){
  const admin=mode==='admin';
  $('#app').innerHTML=`<div class="login"><div class="box"><img src="logo.svg" alt=""><h1>${E((S.set&&S.set.short)||'MB Tech Tasks')}</h1><p>نظام إدارة المهام والمواعيد والأعمال<br>${E((S.set&&S.set.name)||'مركز إم بي للخدمات الإلكترونية')}</p>
  ${mode?`<div class="lhead"><button class="btn ghost sm" id="lBack">تغيير</button><b>${admin?'دخول الإدارة':'دخول الموظف'}</b></div>
- <label class="f"><span>${admin?'اسم الدخول أو البريد الإلكتروني':'اسم الدخول'}</span><input type="text" id="lEmail" autocomplete="username" dir="ltr" placeholder="${admin?'you@example.com':'mb أو zad'}"></label>
+ <label class="f"><span>${admin?'البريد الإلكتروني':'اسم الدخول'}</span><input type="text" id="lEmail" autocomplete="username" dir="ltr" placeholder="${admin?'you@example.com':'mb أو zad'}"></label>
  <label class="f"><span>كلمة المرور</span><input type="password" id="lPass" autocomplete="current-password" dir="ltr"></label>
  <div class="err" id="lErr">${E(err||'')}</div>
  <button class="btn" style="width:100%" id="lGo">دخول</button>`
- :`<div class="lgrid"><button class="lcard" id="lAdmin">${ico('shield')}<b>دخول الإدارة</b><span>باسم الدخول أو البريد</span></button><button class="lcard" id="lStaff">${ico('user')}<b>دخول الموظف</b><span>باسم الدخول</span></button></div>`}
+ :`<div class="lgrid"><button class="lcard" id="lAdmin">${ico('shield')}<b>دخول الإدارة</b><span>بالبريد الإلكتروني</span></button><button class="lcard" id="lStaff">${ico('user')}<b>دخول الموظف</b><span>باسم الدخول</span></button></div>`}
  ${opts&&opts.resume&&bioAvail()?`<button class="btn" style="width:100%;margin-top:10px" id="lBio">افتح بالبصمة أو الوجه</button><div class="err" id="lBioErr"></div>`:''}
- ${opts&&opts.resume&&__enter?`<button class="btn ghost" style="width:100%;margin-top:8px" id="lResume">متابعة إلى التطبيق${S.user&&(S.user.name||S.user.username)?' — '+E(S.user.name||S.user.username):''}</button><div class="sm muted" style="text-align:center;margin-top:4px">بياناتك محفوظة على الجهاز، وتشتغل من غير إنترنت</div>`:''}
+ ${opts&&opts.resume&&__enter?`<button class="btn ghost" style="width:100%;margin-top:8px" id="lResume">متابعة إلى التطبيق${S.user&&S.user.email?' — '+E(S.user.email):''}</button><div class="sm muted" style="text-align:center;margin-top:4px">بياناتك محفوظة على الجهاز، وتشتغل من غير إنترنت</div>`:''}
  <button class="btn ghost" style="width:100%;margin-top:8px" id="lLocal">متابعة على هذا الجهاز فقط (بدون حساب)</button>
  <p class="sm muted" style="margin-top:12px">بياناتك خاصة: لا يقرؤها إلا أصحاب الحسابات المصرّح لهم. إذا كان لديك مهام محفوظة على هذا الجهاز فسيتم نقلها لحسابك عند أول دخول.</p></div></div>`;
  if($('#lResume'))$('#lResume').onclick=()=>__enter();
@@ -121,8 +121,8 @@ function render(){
  if(!$('#page'))return;
  $('#sideNav').innerHTML=navHtml();$('#bnav').innerHTML=navItems().map(([k,l])=>`<button class="${S.view===k?'on':''}" data-act="nav" data-v="${k}">${ico(k)}<span>${l.replace('مهامي ','').replace('سجل ','')}</span></button>`).join('');
  document.body.classList.toggle('no-fab',S.view==='debts'||S.view==='admin');
- $('#ttl').textContent=VT[S.view];document.title=(S.set&&S.set.short)||'MB Tech Tasks';$('#sideUser').textContent=(S.user.name||S.user.username||'')+(S.user.job?' · '+S.user.job:'')+(S.user.role==='admin'?' · مدير':' · موظف');
- const f=$('#filt');if(S.view!=='debts'&&S.user.role==='admin'&&S.profiles.filter(p=>p.approved&&p.id!==S.user.id).length){f.innerHTML='<select id="fsel"><option value="all">الكل</option><option value="me">مهامي</option>'+S.profiles.filter(p=>p.approved&&p.id!==S.user.id).map(p=>`<option value="${p.id}">${E(p.name||p.username||'')}</option>`).join('')+'</select>';$('#fsel').value=S.filter;$('#fsel').onchange=e=>{S.filter=e.target.value;render()}}else f.innerHTML='';
+ $('#ttl').textContent=VT[S.view];document.title=(S.set&&S.set.short)||'MB Tech Tasks';$('#sideUser').textContent=(S.user.name||S.user.email||'')+(S.user.role==='admin'?' · مدير':' · موظف');
+ const f=$('#filt');if(S.view!=='debts'&&S.user.role==='admin'&&S.profiles.filter(p=>p.approved&&p.id!==S.user.id).length){f.innerHTML='<select id="fsel"><option value="all">الكل</option><option value="me">مهامي</option>'+S.profiles.filter(p=>p.approved&&p.id!==S.user.id).map(p=>`<option value="${p.id}">${E(p.name||p.email)}</option>`).join('')+'</select>';$('#fsel').value=S.filter;$('#fsel').onchange=e=>{S.filter=e.target.value;render()}}else f.innerHTML='';
  const V={home:vHome,today:vToday,cal:vCal,clients:vClients,debts:vDebts,log:vLog,rep:vRep,admin:vAdmin,set:vSet}[S.view];$('#page').innerHTML=V();paintSync();
  if(S.view==='rep')bindRep()}
 function assTag(r){if(S.user.role!=='admin'||!S.profiles.length)return'';const a=r.assignee||r.owner;return a&&a!==S.user.id?' · 👤 '+E(staffName(a)):''}

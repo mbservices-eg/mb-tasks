@@ -169,12 +169,17 @@ setInterval(()=>{if(DB)tick()},15000);
 /* ---------- PIN lock ---------- */
 async function sha(s){const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode('mbt|'+s));return[...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('')}
 function pinScreen(mode,cb){const setup=mode==='set';
- $('#app').innerHTML=`<div class="login"><div class="box"><img src="${logoSrc()}" alt="" style="object-fit:contain"><h1>MB Tech Tasks</h1><p>${setup?'اختر رقمًا سريًا (4 إلى 8 أرقام) لقفل التطبيق':'اكتب الرقم السري'}</p><input type="password" inputmode="numeric" id="pin" maxlength="8" placeholder="••••" style="text-align:center;font-size:24px;letter-spacing:8px" autofocus>${setup?'<input type="password" inputmode="numeric" id="pin2" maxlength="8" placeholder="أعد كتابته" style="text-align:center;font-size:20px;margin-top:8px">':''}<div class="err" id="perr"></div><button class="btn" style="width:100%" id="pgo">${setup?'حفظ':'فتح'}</button>${setup?'<button class="btn ghost" style="width:100%;margin-top:8px" id="pskip">متابعة بدون قفل</button>':''}</div></div>`;
+ $('#app').innerHTML=`<div class="login"><div class="box"><img src="${logoSrc()}" alt="" style="object-fit:contain"><h1>MB Tech Tasks</h1><p>${setup?'اختر رقمًا سريًا (4 إلى 8 أرقام) لقفل التطبيق':'اكتب الرقم السري'}</p><input type="password" inputmode="numeric" id="pin" maxlength="8" placeholder="••••" style="text-align:center;font-size:24px;letter-spacing:8px" autofocus>${setup?'<input type="password" inputmode="numeric" id="pin2" maxlength="8" placeholder="أعد كتابته" style="text-align:center;font-size:20px;margin-top:8px">':''}<div class="err" id="perr"></div><button class="btn" style="width:100%" id="pgo">${setup?'حفظ':'فتح'}</button>${setup?'<button class="btn ghost" style="width:100%;margin-top:8px" id="pskip">متابعة بدون قفل</button>':'<button class="btn ghost" style="width:100%;margin-top:8px" id="pforgot">نسيت الرقم السري؟</button>'}</div></div>`;
  const go=async()=>{const v=$('#pin').value;const er=$('#perr');
   if(setup){if(!/^\d{4,8}$/.test(v)){er.textContent='الرقم السري من 4 إلى 8 أرقام';return}if(v!==$('#pin2').value){er.textContent='الرقمان غير متطابقين';return}localStorage.setItem('mbt_pin',await sha(v));cb()}
   else{if(await sha(v)===localStorage.getItem('mbt_pin'))cb();else{er.textContent='الرقم السري غير صحيح';$('#pin').value=''}}};
  $('#pgo').onclick=go;$('#pin').onkeydown=e=>{if(e.key==='Enter')(setup?$('#pin2'):{focus:go}).focus()};if(setup)$('#pin2').onkeydown=e=>{if(e.key==='Enter')go()};
- const sk=$('#pskip');if(sk)sk.onclick=()=>{localStorage.setItem('mbt_nopin','1');cb()}}
+ const sk=$('#pskip');if(sk)sk.onclick=()=>{localStorage.setItem('mbt_nopin','1');cb()};
+ const fg=$('#pforgot');if(fg)fg.onclick=()=>{
+  if(!confirm('هيتم إلغاء قفل الرقم السري. بياناتك في الحساب مش هتتأثر. متأكد؟'))return;
+  localStorage.removeItem('mbt_pin');
+  if(S.mode==='local'){__fresh=true;boot();return}
+  showLogin('',true)}}
 let hiddenAt=0;document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden')hiddenAt=Date.now();else if(hiddenAt&&localStorage.getItem('mbt_pin')&&Date.now()-hiddenAt>5*60000&&S.user){lockNow()}});
 function lockNow(){closeSheet();pinScreen('unlock',()=>startApp())}
 

@@ -77,7 +77,7 @@ function startApp(){
  <nav class="nav" id="bnav"></nav><button class="fab" data-act="add" aria-label="إضافة مهمة">${ico('plus')}</button></div>`;
  render();paintSync();tick();
  if(S.mode==='cloud'&&!S.__t){}}
-const navItems=()=>NAV.filter(([k])=>k!=='debts'||S.user.role==='admin');
+const navItems=()=>NAV;
 function navHtml(){return navItems().map(([k,l])=>`<button class="${S.view===k?'on':''}" data-act="nav" data-v="${k}">${ico(k)}<span>${l}</span></button>`).join('')}
 function render(){
  if(!$('#page'))return;

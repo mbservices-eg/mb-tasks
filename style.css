@@ -13,7 +13,7 @@ svg.i{width:22px;height:22px;stroke:currentColor;fill:none;stroke-width:1.9;stro
 .shell{display:flex;min-height:100vh}
 .side{display:none}
 .main{flex:1;min-width:0;padding-bottom:20px}
-.top{position:sticky;top:47px;z-index:20;background:linear-gradient(135deg,var(--navy),var(--b2) 70%,var(--sky));color:#fff;padding:12px 16px;display:flex;align-items:center;gap:10px;box-shadow:0 4px 18px #071a4a33}
+.top{position:sticky;top:var(--navh,47px);z-index:20;background:linear-gradient(135deg,var(--navy),var(--b2) 70%,var(--sky));color:#fff;padding:12px 16px;display:flex;align-items:center;gap:10px;box-shadow:0 4px 18px #071a4a33}
 .top h1{margin:0;font-size:19px;font-weight:800;flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .top .logo{width:34px;height:34px;border-radius:9px}
 .top select{background:#ffffff22;color:#fff;border:1px solid #ffffff55;border-radius:10px;padding:5px 8px;max-width:130px}
@@ -22,7 +22,12 @@ svg.i{width:22px;height:22px;stroke:currentColor;fill:none;stroke-width:1.9;stro
 .dot.ok{background:#4ade80}.dot.off{background:#fbbf24}.dot.err{background:#f87171}
 .syncb{background:#ffffff1f;color:#fff;border-radius:10px;padding:6px 10px;display:flex;gap:6px;align-items:center;font-size:13px}
 .page{padding:14px;max-width:1100px;margin:0 auto}
-.nav{position:sticky;top:0;z-index:26;background:#fff;border-bottom:1px solid var(--bd);display:flex;gap:2px;overflow-x:auto;overflow-y:hidden;padding:2px 6px 0;scrollbar-width:none;-webkit-overflow-scrolling:touch;box-shadow:0 3px 12px #071a4a12}
+.nav{position:sticky;top:0;z-index:26;background:#fff;border-bottom:1px solid var(--bd);padding:2px 6px 3px;box-shadow:0 3px 12px #071a4a12}
+.navp,.navr{display:flex;gap:2px}
+.navr{margin-top:2px;padding-top:2px;border-top:1px solid #eef3fb}
+.navr button{flex:1 1 0;min-width:0;font-size:9.5px;padding:5px 3px 4px}
+.navr button span{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.navp button{flex:1 1 0;min-width:0}
 .nav::-webkit-scrollbar{display:none}
 .nav button{flex:0 0 auto;min-width:70px;background:none;color:var(--mu);padding:7px 9px 6px;display:flex;flex-direction:column;align-items:center;gap:1px;font-size:10.5px;font-weight:500;position:relative;border-radius:10px}
 .nav button.on{color:var(--b2);font-weight:800;background:var(--lt)}
@@ -40,6 +45,8 @@ body.no-fab .fab{display:none}
  .side button:hover{background:#ffffff14}
  .side .addb{background:var(--sky);color:#fff;font-weight:800;justify-content:center;margin-bottom:10px}
  .nav{display:none}.fab{display:none}.main{padding-bottom:20px}.top{top:0}
+ .side-grp{display:flex;flex-direction:column;gap:4px}
+ .side-sep{height:1px;background:#ffffff26;margin:8px 6px}
  .page{padding:22px}
 }
 .card{background:var(--card);border:1px solid var(--bd);border-radius:var(--r);padding:14px;margin-bottom:12px;box-shadow:0 2px 10px #0b3d910a}
@@ -169,3 +176,12 @@ label.f>*:not(span){margin-top:4px;font-weight:400;color:var(--tx)}
 
 .dnet.dz{color:#64748b}
 .dtri.dz{background:transparent;border:0}
+
+/* nav: two rows, pinned top group (overrides .nav button defaults) */
+.nav{overflow:hidden}
+.nav .navp,.nav .navr{display:flex;gap:2px;width:100%}
+.nav .navp button,.nav .navr button{flex:1 1 0;min-width:0;max-width:none}
+.nav .navr{margin-top:2px;padding-top:2px;border-top:1px solid #eef3fb}
+.nav .navr button{font-size:10px;padding:5px 3px 4px;gap:0}
+.nav .navr button span{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;display:block}
+.nav .navp button span{white-space:nowrap}

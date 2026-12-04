@@ -55,7 +55,7 @@ async function checkProfile(){
   S.user.role=p.role;S.user.approved=!!p.approved;S.user.name=p.name||S.user.name;S.user.username=p.username||S.user.username||'';S.user.job=p.job||'';await metaSet('profile',{role:p.role,approved:!!p.approved,name:p.name,username:p.username||'',job:p.job||''});
   if(!was&&p.approved){startApp();sync()}else if(!p.approved)showWait()}
  catch(e){console.warn('profile',e);if(!S.user.approved&&!$('.shell'))showWait(String(e.message).includes('PGRST')||/relation|404/.test(e.message)?'قاعدة البيانات لم تُجهَّز بعد (جداول المزامنة). تواصل مع المدير.':'تعذر الاتصال. جرّب لاحقًا.')}}
-function showWait(msg){$('#app').innerHTML='<div class="login"><div class="box"><img src="logo.svg" alt=""><h1>MB Tech Tasks</h1><p>'+E(msg||'حسابك في انتظار موافقة المدير. بعد الموافقة اضغط تحديث.')+'</p><button class="btn" style="width:100%" id="wRefresh">تحديث</button><button class="btn ghost" style="width:100%;margin-top:8px" data-act="logout">خروج</button></div></div>';$('#wRefresh').onclick=()=>checkProfile()}
+function showWait(msg){$('#app').innerHTML='<div class="login"><div class="box"><img src="'+logoSrc()+'" alt="" style="object-fit:contain"><h1>MB Tech Tasks</h1><p>'+E(msg||'حسابك في انتظار موافقة المدير. بعد الموافقة اضغط تحديث.')+'</p><button class="btn" style="width:100%" id="wRefresh">تحديث</button><button class="btn ghost" style="width:100%;margin-top:8px" data-act="logout">خروج</button></div></div>';$('#wRefresh').onclick=()=>checkProfile()}
 async function resolveLogin(v){v=String(v||'').trim();if(!v||v.includes('@'))return v.toLowerCase();
  try{const r=await fetch(CFG.url+'/rest/v1/rpc/mbt_login_email',{method:'POST',headers:{apikey:CFG.key,'Content-Type':'application/json'},body:JSON.stringify({p_user:v})});if(!r.ok)return '';const j=await r.json();return typeof j==='string'?j.toLowerCase():''}catch(e){return ''}}
 let __enter=null,__fresh=false;
@@ -64,7 +64,7 @@ window.__bioResult=ok=>{if(ok){if(__enter)__enter();return}try{toast('لم يت�
 function showLogin(err,forceChooser,opts){
  const mode=(!forceChooser&&localStorage.getItem('mbt_login_mode'))||'';
  const admin=mode==='admin';
- $('#app').innerHTML=`<div class="login"><div class="box"><img src="logo.svg" alt=""><h1>${E((S.set&&S.set.short)||'MB Tech Tasks')}</h1><p>نظام إدارة المهام والمواعيد والأعمال<br>${E((S.set&&S.set.name)||'مركز إم بي للخدمات الإلكترونية')}</p>
+ $('#app').innerHTML=`<div class="login"><div class="box"><img src="${logoSrc()}" alt="" style="object-fit:contain"><h1>${E((S.set&&S.set.short)||'MB Tech Tasks')}</h1><p>نظام إدارة المهام والمواعيد والأعمال<br>${E((S.set&&S.set.name)||'مركز إم بي للخدمات الإلكترونية')}</p>
  ${mode?`<div class="lhead"><button class="btn ghost sm" id="lBack">تغيير</button><b>${admin?'دخول الإدارة':'دخول الموظف'}</b></div>
  <label class="f"><span>${admin?'اسم الدخول أو البريد الإلكتروني':'اسم الدخول'}</span><input type="text" id="lEmail" autocomplete="username" dir="ltr" placeholder="${admin?'you@example.com':'mb أو zad'}"></label>
  <label class="f"><span>كلمة المرور</span><input type="password" id="lPass" autocomplete="current-password" dir="ltr"></label>
@@ -110,10 +110,11 @@ function logout(){
 
 /* ---------- shell ---------- */
 function startApp(){
- $('#app').innerHTML=`<div class="shell"><aside class="side"><div class="brand"><img src="logo.svg" alt="">${E((S.set&&S.set.short)||'MB Tech Tasks')}</div><button class="addb" data-act="add">${ico('plus')} إضافة مهمة</button><div id="sideNav"></div><div style="flex:1"></div><div class="sm" style="color:#9fb4e6;padding:8px" id="sideUser"></div></aside>
- <div class="main"><header class="top"><img class="logo" src="logo.svg" alt=""><h1 id="ttl"></h1><div id="filt"></div><div class="syncb" id="syncb" data-act="sync"></div><button class="lgout" data-act="logout" aria-label="تسجيل الخروج" title="تسجيل الخروج">${ico('exit')}</button></header><div class="page" id="page"></div></div>
+ $('#app').innerHTML=`<div class="shell"><aside class="side"><div class="brand"><img src="${logoSrc()}" alt="" style="object-fit:contain">${E((S.set&&S.set.short)||'MB Tech Tasks')}</div><button class="addb" data-act="add">${ico('plus')} إضافة مهمة</button><div id="sideNav"></div><div style="flex:1"></div><div class="sm" style="color:#9fb4e6;padding:8px" id="sideUser"></div></aside>
+ <div class="main"><header class="top"><img class="logo" src="${logoSrc()}" alt="" style="object-fit:contain"><h1 id="ttl"></h1><div id="filt"></div><div class="syncb" id="syncb" data-act="sync"></div><button class="lgout" data-act="logout" aria-label="تسجيل الخروج" title="تسجيل الخروج">${ico('exit')}</button></header><div class="page" id="page"></div></div>
  <nav class="nav" id="bnav"></nav><button class="fab" data-act="add" aria-label="إضافة مهمة">${ico('plus')}</button></div>`;
  render();paintSync();tick();if(S.__land){S.view=S.__land;S.__land=null;render()}
+ setTimeout(()=>{try{maybeAutoBackup()}catch(e){}},5000)
  if(S.mode==='cloud'&&!S.__t){}}
 const navItems=()=>NAV.filter(([k])=>k!=='admin'||S.user.role==='admin').filter(([k])=>k!=='debts'||S.user.role==='admin'||(S.set&&S.set.debtsStaff!==false));
 function navHtml(){return navItems().map(([k,l])=>`<button class="${S.view===k?'on':''}" data-act="nav" data-v="${k}">${ico(k)}<span>${l}</span></button>`).join('')}
@@ -121,7 +122,7 @@ function render(){
  if(!$('#page'))return;
  $('#sideNav').innerHTML=navHtml();$('#bnav').innerHTML=navItems().map(([k,l])=>`<button class="${S.view===k?'on':''}" data-act="nav" data-v="${k}">${ico(k)}<span>${l.replace('مهامي ','').replace('سجل ','')}</span></button>`).join('');
  document.body.classList.toggle('no-fab',S.view==='debts'||S.view==='admin');
- $('#ttl').textContent=VT[S.view];document.title=(S.set&&S.set.short)||'MB Tech Tasks';$('#sideUser').textContent=(S.user.name||S.user.username||'')+(S.user.job?' · '+S.user.job:'')+(S.user.role==='admin'?' · مدير':' · موظف');
+ $('#ttl').textContent=VT[S.view];document.title=(S.set&&S.set.short)||'MB Tech Tasks';try{const lk=document.querySelector('link[rel="icon"]');if(lk)lk.href=(S.set&&S.set.logo)?S.set.logo:'icon-192.png'}catch(e){}$('#sideUser').textContent=(S.user.name||S.user.username||'')+(S.user.job?' · '+S.user.job:'')+(S.user.role==='admin'?' · مدير':' · موظف');
  const f=$('#filt');if(S.view!=='debts'&&S.user.role==='admin'&&S.profiles.filter(p=>p.approved&&p.id!==S.user.id).length){f.innerHTML='<select id="fsel"><option value="all">الكل</option><option value="me">مهامي</option>'+S.profiles.filter(p=>p.approved&&p.id!==S.user.id).map(p=>`<option value="${p.id}">${E(p.name||p.username||'')}</option>`).join('')+'</select>';$('#fsel').value=S.filter;$('#fsel').onchange=e=>{S.filter=e.target.value;render()}}else f.innerHTML='';
  const V={home:vHome,today:vToday,cal:vCal,clients:vClients,debts:vDebts,log:vLog,rep:vRep,admin:vAdmin,set:vSet}[S.view];$('#page').innerHTML=V();paintSync();
  if(S.view==='rep')bindRep()}

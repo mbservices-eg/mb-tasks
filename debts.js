@@ -11,19 +11,18 @@ const isoFromDmy=s=>{const m=String(s||'').trim().match(/^(\d{1,2})[\/\-.](\d{1,
 const dmyFromIso=s=>{const m=String(s||'').match(/^(\d{4})-(\d{2})-(\d{2})$/);return m?m[3]+'/'+m[2]+'/'+m[1]:''};
 const dIso=id=>{const t=$('#'+id),n=$('#'+id+'_n');return isoFromDmy(t?t.value:'')||(n?n.value:'')||''};
 const dfield=(id,l,iso)=>field(id,l,`<div style="display:flex;gap:6px;align-items:center"><input type="text" id="${id}" dir="ltr" inputmode="numeric" placeholder="يوم/شهر/سنة" style="flex:1 1 auto;min-width:0" value="${dmyFromIso(iso)}"><button type="button" class="btn ghost sm" style="flex:0 0 auto" data-act="d_pick" data-id="${id}">${ico('cal')}</button><input type="date" id="${id}_n" tabindex="-1" aria-hidden="true" style="position:absolute;width:1px;height:1px;opacity:0;left:-9999px" value="${iso||''}"></div>`);
-const debtList=()=>[...S.debts.values()].filter(r=>S.user.role==='admin');
+const debtList=()=>[...S.debts.values()];
 const debtsOfClient=c=>debtList().filter(r=>(r.data.clientId&&r.data.clientId===c.id)||(!r.data.clientId&&r.data.clientName===c.data.name));
 const totalRem=list=>list.reduce((a,r)=>a+remOf(r.data),0);
 S.dF='open';S.dQ='';
 
-function debtsHomeCard(){if(S.user.role!=='admin')return'';const L=debtList().filter(r=>remOf(r.data)>0);const names=new Set(L.map(r=>r.data.clientId||r.data.clientName));
+function debtsHomeCard(){const L=debtList().filter(r=>remOf(r.data)>0);const names=new Set(L.map(r=>r.data.clientId||r.data.clientName));
  return `<div class="card" data-act="nav" data-v="debts" style="cursor:pointer"><h3>ديون العملاء · المتبقي</h3>${L.length?`<div class="row sp"><b style="font-size:22px;color:#991b1b">${money(totalRem(L))}</b><span class="sm muted">متبقي على ${names.size} عميل · ${L.length} دين غير مسدد</span></div>`:'<div class="empty">لا توجد ديون غير مسددة</div>'}</div>`}
 
-function clientDebtLine(c){if(S.user.role!=='admin')return'';const L=debtsOfClient(c),r=totalRem(L);
+function clientDebtLine(c){const L=debtsOfClient(c),r=totalRem(L);
  return `<div class="row sp" style="margin:0 0 12px;padding:10px 12px;border:1px solid var(--bd);border-radius:12px"><div><small class="muted">مديونية العميل</small><div><b style="color:${r>0?'#991b1b':'#166534'}">${r>0?money(r):'لا يوجد متبقي'}</b></div></div><div class="row"><button class="btn ghost sm" data-act="d_add" data-cid="${c.id}">+ دين</button>${L.length?`<button class="btn ghost sm" data-act="d_client" data-cid="${c.id}">عرض</button>`:''}</div></div>`}
 
 function vDebts(){
- if(S.user.role!=='admin')return '<div class="empty">هذه الصفحة للمدير فقط</div>';
  const all=debtList(),q=(S.dQ||'').trim(),f=S.dF;
  let L=all.filter(r=>f==='all'||(f==='open'?remOf(r.data)>0:remOf(r.data)<=0));
  if(q)L=L.filter(r=>((r.data.clientName||'')+' '+(r.data.reason||'')+' '+(r.data.notes||'')).includes(q));
@@ -41,7 +40,7 @@ function vDebts(){
 function debtForm(d){const rec=d?S.debts.get(d):null,x=rec?rec.data:{};const cid=(typeof d==='object'&&d&&d.cid)||'';
  const pre=cid&&S.clients.get(cid)?S.clients.get(cid).data.name:(x.clientName||'');
  sheet(`<h2><span>${rec?'تعديل الدين':'دين جديد'}</span><button class="x" data-act="close">✕</button></h2>
- ${field('dcl','العميل *',`<input type="text" id="dcl" list="dcls" value="${E(pre)}" placeholder="اكتب الاسم أو اختر من العملاء"><datalist id="dcls">${[...S.clients.values()].map(c=>`<option value="${E(c.data.name)}">`).join('')}</datalist>`)}
+ ${field('dcl','العميل *',`<input type="text" id="dcl" list="dcls" value="${E(pre)}" placeholder="اكتب الاسم أو اختر من العملاء"><datalist id="dcls">${[...new Set([...[...S.clients.values()].map(c=>c.data.name),...debtList().map(r=>r.data.clientName)])].filter(Boolean).map(n=>`<option value="${E(n)}">`).join('')}</datalist>`)}
  ${rec?'':field('dph','هاتف العميل (لو عميل جديد)',`<input type="tel" id="dph" dir="ltr">`)}
  ${field('dam','المبلغ (ج.م) *',`<input type="text" inputmode="decimal" id="dam" dir="ltr" value="${x.amount!=null?x.amount:''}">`)}
  ${dfield('ddt','تاريخ الدين',x.date||today())}
@@ -66,7 +65,6 @@ document.addEventListener('change',e=>{const id=e.target.id||'';if(id.endsWith('
 document.addEventListener('input',e=>{const id=e.target.id||'';if(id==='ddt'||id==='ddu'||id==='pdt'){const n=$('#'+id+'_n'),v=isoFromDmy(e.target.value);if(n)n.value=v||''}});
 document.addEventListener('input',e=>{if(e.target.id==='dq'){S.dQ=e.target.value;const p=e.target.selectionStart;render();const n=$('#dq');n.focus();n.setSelectionRange(p,p)}});
 document.addEventListener('click',async e=>{const el=e.target.closest('[data-act^="d_"]');if(!el)return;const a=el.dataset.act,id=el.dataset.id;
- if(S.user.role!=='admin')return;
  switch(a){
   case'd_f':S.dF=el.dataset.f;render();break;
   case'd_add':debtForm(el.dataset.cid?{cid:el.dataset.cid}:null);break;
@@ -78,8 +76,9 @@ document.addEventListener('click',async e=>{const el=e.target.closest('[data-act
    if(!name){er.textContent='اكتب اسم العميل';return}if(!(amt>0)){er.textContent='اكتب مبلغًا صحيحًا أكبر من صفر';return}
    if($('#ddt')&&$('#ddt').value.trim()&&!dIso('ddt')){er.textContent='التاريخ غير صحيح — اكتبه يوم/شهر/سنة';return}
    const old=id?S.debts.get(id):null;let cl=[...S.clients.values()].find(c=>c.data.name.trim()===name);
-   if(!cl){const nid=uid();cl=await saveRec('client',nid,{created:Date.now(),name,phone:($('#dph')?$('#dph').value.trim():''),notes:''})}
-   const data={...(old?old.data:{payments:[],created:Date.now()}),clientId:cl.id,clientName:name,amount:amt,date:dIso('ddt')||today(),reason:$('#drs').value.trim(),due:dIso('ddu'),notes:$('#dnt').value.trim()};
+   const known=!cl&&debtList().find(r=>r.data.clientId&&(r.data.clientName||'').trim()===name);
+   if(!cl&&!known){const nid=uid();cl=await saveRec('client',nid,{created:Date.now(),name,phone:($('#dph')?$('#dph').value.trim():''),notes:''})}
+   const data={...(old?old.data:{payments:[],created:Date.now()}),clientId:cl?cl.id:(known?known.data.clientId:''),clientName:name,amount:amt,date:dIso('ddt')||today(),reason:$('#drs').value.trim(),due:dIso('ddu'),notes:$('#dnt').value.trim()};
    await saveRec('debt',id||uid(),data);closeSheet();render();toast('تم الحفظ');break}
   case'd_pay':case'd_settle':{const r=S.debts.get(id);if(!r)return;const rm=remOf(r.data);let amt,date,note;
    if(a==='d_settle'){if(!confirm('تسوية الدين بالكامل: '+money(rm)+'؟'))return;amt=rm;date=dIso('pdt')||today();note='تسوية كاملة'}

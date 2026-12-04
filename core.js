@@ -106,7 +106,7 @@ function paintSync(){const el=$('#syncb');if(!el)return;const m={ok:['ok','مت�
  if(S.mode!=='cloud'){el.innerHTML='<span class="dot off"></span>على هذا الجهاز';return}
  const dirty=S.pending||0;el.innerHTML='<span class="dot '+m[0]+'"></span>'+m[1]}
 window.addEventListener('online',()=>{sync()});window.addEventListener('offline',()=>{S.sync='off';paintSync()});
-setInterval(()=>{if(S.mode==='cloud'&&document.visibilityState==='visible')sync()},30000);
+setInterval(()=>{if(S.mode==='cloud')sync()},30000);
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')sync()});
 
 /* ---------- task model ---------- */

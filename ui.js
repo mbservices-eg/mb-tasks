@@ -58,6 +58,8 @@ function showWait(msg){$('#app').innerHTML='<div class="login"><div class="box">
 async function resolveLogin(v){v=String(v||'').trim();if(!v||v.includes('@'))return v.toLowerCase();
  try{const r=await fetch(CFG.url+'/rest/v1/rpc/mbt_login_email',{method:'POST',headers:{apikey:CFG.key,'Content-Type':'application/json'},body:JSON.stringify({p_user:v})});if(!r.ok)return '';const j=await r.json();return typeof j==='string'?j.toLowerCase():''}catch(e){return ''}}
 let __enter=null,__fresh=false;
+const bioAvail=()=>{try{return !!(window.MBApp&&window.MBApp.bioAvailable&&window.MBApp.bioAvailable())}catch(e){return false}};
+window.__bioResult=ok=>{if(ok){if(__enter)__enter();return}try{toast('لم يتم التحقق — اكتب كلمة المرور')}catch(e){}const b=$('#lBio');if(b)b.disabled=false;const e=$('#lBioErr');if(e)e.textContent='لم يتم التحقق — اكتب كلمة المرور، أو جرّب البصمة تاني'};
 function showLogin(err,forceChooser,opts){
  const mode=(!forceChooser&&localStorage.getItem('mbt_login_mode'))||'';
  const admin=mode==='admin';
@@ -68,10 +70,12 @@ function showLogin(err,forceChooser,opts){
  <div class="err" id="lErr">${E(err||'')}</div>
  <button class="btn" style="width:100%" id="lGo">دخول</button>`
  :`<div class="lgrid"><button class="lcard" id="lAdmin">${ico('shield')}<b>دخول الإدارة</b><span>بالبريد الإلكتروني</span></button><button class="lcard" id="lStaff">${ico('user')}<b>دخول الموظف</b><span>باسم الدخول</span></button></div>`}
- ${opts&&opts.resume&&__enter?`<button class="btn" style="width:100%;margin-top:10px" id="lResume">متابعة إلى التطبيق${S.user&&S.user.email?' — '+E(S.user.email):''}</button><div class="sm muted" style="text-align:center;margin-top:4px">بياناتك محفوظة على الجهاز، وتشتغل من غير إنترنت</div>`:''}
+ ${opts&&opts.resume&&bioAvail()?`<button class="btn" style="width:100%;margin-top:10px" id="lBio">افتح بالبصمة أو الوجه</button><div class="err" id="lBioErr"></div>`:''}
+ ${opts&&opts.resume&&__enter?`<button class="btn ghost" style="width:100%;margin-top:8px" id="lResume">متابعة إلى التطبيق${S.user&&S.user.email?' — '+E(S.user.email):''}</button><div class="sm muted" style="text-align:center;margin-top:4px">بياناتك محفوظة على الجهاز، وتشتغل من غير إنترنت</div>`:''}
  <button class="btn ghost" style="width:100%;margin-top:8px" id="lLocal">متابعة على هذا الجهاز فقط (بدون حساب)</button>
  <p class="sm muted" style="margin-top:12px">بياناتك خاصة: لا يقرؤها إلا أصحاب الحسابات المصرّح لهم. إذا كان لديك مهام محفوظة على هذا الجهاز فسيتم نقلها لحسابك عند أول دخول.</p></div></div>`;
  if($('#lResume'))$('#lResume').onclick=()=>__enter();
+ if($('#lBio')){$('#lBio').onclick=()=>{try{window.MBApp.bioUnlock()}catch(e){}};setTimeout(()=>{try{window.MBApp.bioUnlock()}catch(e){}},350)}
  $('#lLocal').onclick=()=>{localStorage.setItem('mbt_local','1');__fresh=true;boot()};
  if(!mode){
   $('#lAdmin').onclick=()=>{localStorage.setItem('mbt_login_mode','admin');showLogin('')};

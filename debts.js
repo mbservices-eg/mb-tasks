@@ -23,6 +23,7 @@ function clientDebtLine(c){const L=debtsOfClient(c),r=totalRem(L);
  return `<div class="row sp" style="margin:0 0 12px;padding:10px 12px;border:1px solid var(--bd);border-radius:12px"><div><small class="muted">مديونية العميل</small><div><b style="color:${r>0?'#991b1b':'#166534'}">${r>0?money(r):'لا يوجد متبقي'}</b></div></div><div class="row"><button class="btn ghost sm" data-act="d_add" data-cid="${c.id}">+ دين</button>${L.length?`<button class="btn ghost sm" data-act="d_client" data-cid="${c.id}">عرض</button>`:''}</div></div>`}
 
 function vDebts(){
+ if(S.user.role!=='admin'&&S.set&&S.set.debtsStaff===false)return '<div class="empty">صفحة الديون مغلقة للموظفين. كلّم المدير لو محتاجها.</div>';
  const all=debtList(),q=(S.dQ||'').trim(),f=S.dF;
  let L=all.filter(r=>f==='all'||(f==='open'?remOf(r.data)>0:remOf(r.data)<=0));
  if(q)L=L.filter(r=>((r.data.clientName||'')+' '+(r.data.reason||'')+' '+(r.data.notes||'')).includes(q));
@@ -42,6 +43,7 @@ function debtForm(d){const rec=d?S.debts.get(d):null,x=rec?rec.data:{};const cid
  sheet(`<h2><span>${rec?'تعديل الدين':'دين جديد'}</span><button class="x" data-act="close">✕</button></h2>
  ${field('dcl','العميل *',`<input type="text" id="dcl" list="dcls" value="${E(pre)}" placeholder="اكتب الاسم أو اختر من العملاء"><datalist id="dcls">${[...new Set([...[...S.clients.values()].map(c=>c.data.name),...debtList().map(r=>r.data.clientName)])].filter(Boolean).map(n=>`<option value="${E(n)}">`).join('')}</datalist>`)}
  ${rec?'':field('dph','هاتف العميل (لو عميل جديد)',`<input type="tel" id="dph" dir="ltr">`)}
+ ${[...S.services.values()].length?field('dsv','خدمة من قائمة الأسعار (تملأ السبب والمبلغ)',`<select id="dsv"><option value="">— اختر —</option>${[...S.services.values()].map(r=>`<option value="${r.id}">${E(r.data.name||'')}${r.data.price!==''&&r.data.price!=null?' — '+money(+r.data.price):''}</option>`).join('')}</select>`):''}
  ${field('dam','المبلغ (ج.م) *',`<input type="text" inputmode="decimal" id="dam" dir="ltr" value="${x.amount!=null?x.amount:''}">`)}
  ${dfield('ddt','تاريخ الدين',x.date||today())}
  ${field('drs','عن ماذا؟',`<input type="text" id="drs" value="${E(x.reason||'')}" placeholder="مثال: باقي أتعاب استخراج أوراق">`)}
@@ -63,6 +65,7 @@ function clientDebtSheet(cid){const c=S.clients.get(cid);if(!c)return;S.dQ=c.dat
 
 document.addEventListener('change',e=>{const id=e.target.id||'';if(id.endsWith('_n')){const t=$('#'+id.slice(0,-2));if(t&&e.target.value)t.value=dmyFromIso(e.target.value)}});
 document.addEventListener('input',e=>{const id=e.target.id||'';if(id==='ddt'||id==='ddu'||id==='pdt'){const n=$('#'+id+'_n'),v=isoFromDmy(e.target.value);if(n)n.value=v||''}});
+document.addEventListener('change',e=>{if(e.target.id==='dsv'){const r=S.services.get(e.target.value);if(!r)return;const d=r.data;if($('#drs'))$('#drs').value=d.name||'';if($('#dam')&&d.price!==''&&d.price!=null)$('#dam').value=d.price}});
 document.addEventListener('input',e=>{if(e.target.id==='dq'){S.dQ=e.target.value;const p=e.target.selectionStart;render();const n=$('#dq');n.focus();n.setSelectionRange(p,p)}});
 document.addEventListener('click',async e=>{const el=e.target.closest('[data-act^="d_"]');if(!el)return;const a=el.dataset.act,id=el.dataset.id;
  switch(a){

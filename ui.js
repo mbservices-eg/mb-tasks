@@ -30,10 +30,14 @@ async function boot(){
   S.user={...sess.user,role:sess.user.email===CFG.admin?'admin':(prof.role||'staff'),approved:sess.user.email===CFG.admin?true:!!prof.approved,name:prof.name||sess.user.name||''};
   await loadAll();
   if(!S.user.approved){showWait();checkProfile();return}
-  withPin(()=>{startApp();checkProfile().then(sync);if(navigator.storage&&navigator.storage.persist)navigator.storage.persist()})}
+  const enter=()=>{startApp();checkProfile().then(sync);if(navigator.storage&&navigator.storage.persist)navigator.storage.persist()};
+  __enter=()=>withPin(enter);
+  if(__fresh){__fresh=false;__enter()}else showLogin('',false,{resume:true})}
  else if(!CFG.cloud||localStorage.getItem('mbt_local')){S.mode='local';S.user={id:'local',email:'',name:'هذا الجهاز',role:'admin',approved:true};DB=await openDB('mbt-local');await loadAll();
-  withPin(()=>{startApp();if(navigator.storage&&navigator.storage.persist)navigator.storage.persist()})}
- else withPin(()=>showLogin())}
+  const enter=()=>{startApp();if(navigator.storage&&navigator.storage.persist)navigator.storage.persist()};
+  __enter=()=>withPin(enter);
+  if(__fresh){__fresh=false;__enter()}else showLogin('',false,{resume:true})}
+ else showLogin('')}
 /* move data saved on this device (single-device mode) into the account on first sign-in */
 async function migrateLocal(uidNew){
  try{if(indexedDB.databases){const l=await indexedDB.databases();if(!l.some(d=>d.name==='mbt-local'))return 0}
@@ -53,7 +57,8 @@ async function checkProfile(){
 function showWait(msg){$('#app').innerHTML='<div class="login"><div class="box"><img src="logo.svg" alt=""><h1>MB Tech Tasks</h1><p>'+E(msg||'حسابك في انتظار موافقة المدير. بعد الموافقة اضغط تحديث.')+'</p><button class="btn" style="width:100%" id="wRefresh">تحديث</button><button class="btn ghost" style="width:100%;margin-top:8px" data-act="logout">خروج</button></div></div>';$('#wRefresh').onclick=()=>checkProfile()}
 async function resolveLogin(v){v=String(v||'').trim();if(!v||v.includes('@'))return v.toLowerCase();
  try{const r=await fetch(CFG.url+'/rest/v1/rpc/mbt_login_email',{method:'POST',headers:{apikey:CFG.key,'Content-Type':'application/json'},body:JSON.stringify({p_user:v})});if(!r.ok)return '';const j=await r.json();return typeof j==='string'?j.toLowerCase():''}catch(e){return ''}}
-function showLogin(err,forceChooser){
+let __enter=null,__fresh=false;
+function showLogin(err,forceChooser,opts){
  const mode=(!forceChooser&&localStorage.getItem('mbt_login_mode'))||'';
  const admin=mode==='admin';
  $('#app').innerHTML=`<div class="login"><div class="box"><img src="logo.svg" alt=""><h1>${E((S.set&&S.set.short)||'MB Tech Tasks')}</h1><p>نظام إدارة المهام والمواعيد والأعمال<br>${E((S.set&&S.set.name)||'مركز إم بي للخدمات الإلكترونية')}</p>
@@ -63,9 +68,11 @@ function showLogin(err,forceChooser){
  <div class="err" id="lErr">${E(err||'')}</div>
  <button class="btn" style="width:100%" id="lGo">دخول</button>`
  :`<div class="lgrid"><button class="lcard" id="lAdmin">${ico('shield')}<b>دخول الإدارة</b><span>بالبريد الإلكتروني</span></button><button class="lcard" id="lStaff">${ico('user')}<b>دخول الموظف</b><span>باسم الدخول</span></button></div>`}
+ ${opts&&opts.resume&&__enter?`<button class="btn" style="width:100%;margin-top:10px" id="lResume">متابعة إلى التطبيق${S.user&&S.user.email?' — '+E(S.user.email):''}</button><div class="sm muted" style="text-align:center;margin-top:4px">بياناتك محفوظة على الجهاز، وتشتغل من غير إنترنت</div>`:''}
  <button class="btn ghost" style="width:100%;margin-top:8px" id="lLocal">متابعة على هذا الجهاز فقط (بدون حساب)</button>
  <p class="sm muted" style="margin-top:12px">بياناتك خاصة: لا يقرؤها إلا أصحاب الحسابات المصرّح لهم. إذا كان لديك مهام محفوظة على هذا الجهاز فسيتم نقلها لحسابك عند أول دخول.</p></div></div>`;
- $('#lLocal').onclick=()=>{localStorage.setItem('mbt_local','1');boot()};
+ if($('#lResume'))$('#lResume').onclick=()=>__enter();
+ $('#lLocal').onclick=()=>{localStorage.setItem('mbt_local','1');__fresh=true;boot()};
  if(!mode){
   $('#lAdmin').onclick=()=>{localStorage.setItem('mbt_login_mode','admin');showLogin('')};
   $('#lStaff').onclick=()=>{localStorage.setItem('mbt_login_mode','staff');showLogin('')};
@@ -79,7 +86,7 @@ function showLogin(err,forceChooser){
    const sn=mkSession(j);setSession(sn);localStorage.removeItem('mbt_local');
    await migrateLocal(sn.user.id);
    S.__land=admin?'admin':'home';
-   boot()}
+   __fresh=true;boot()}
   catch(e){er.textContent=/Invalid login/i.test(e.message)?'البيانات غير صحيحة':(navigator.onLine?e.message:'لا يوجد اتصال بالإنترنت');$('#lGo').disabled=false}};
  $('#lEmail').focus()}
 function logout(){if(!confirm('تسجيل الخروج؟ ستبقى البيانات المحفوظة على الجهاز.'))return;setSession(null);localStorage.removeItem('mbt_local');location.reload()}

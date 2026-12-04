@@ -7,10 +7,11 @@ const IC={
  log:'<rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4h6v3H9zM9 14l2 2 4-4"/>',
  rep:'<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>',
  set:'<circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M19 5l-2 2M7 17l-2 2"/>',
+ debts:'<rect x="3" y="6" width="18" height="13" rx="2"/><path d="M3 10h18M16 15h2"/>',
  plus:'<path d="M12 5v14M5 12h14"/>'};
 const ico=n=>'<svg class="i" viewBox="0 0 24 24">'+IC[n]+'</svg>';
-const NAV=[['home','الرئيسية'],['today','مهامي اليوم'],['cal','التقويم'],['clients','العملاء'],['log','سجل الإنجاز'],['rep','التقارير'],['set','الإعدادات']];
-const VT={home:'الرئيسية',today:'مهامي اليوم',cal:'التقويم والمواعيد',clients:'دفتر العملاء',log:'سجل الإنجاز',rep:'التقارير والإحصائيات',set:'الإعدادات'};
+const NAV=[['home','الرئيسية'],['today','مهامي اليوم'],['cal','التقويم'],['clients','العملاء'],['debts','الديون'],['log','سجل الإنجاز'],['rep','التقارير'],['set','الإعدادات']];
+const VT={home:'الرئيسية',today:'مهامي اليوم',cal:'التقويم والمواعيد',clients:'دفتر العملاء',debts:'ديون العملاء',log:'سجل الإنجاز',rep:'التقارير والإحصائيات',set:'الإعدادات'};
 function toast(m){const d=document.createElement('div');d.className='toast';d.textContent=m;document.body.appendChild(d);setTimeout(()=>d.remove(),2600)}
 function sheet(html){closeSheet();const d=document.createElement('div');d.className='ov';d.id='ovl';d.innerHTML='<div class="sh">'+html+'</div>';d.addEventListener('mousedown',e=>{if(e.target===d)closeSheet()});document.body.appendChild(d);return d}
 function closeSheet(){const o=$('#ovl');if(o)o.remove();if(S.dirtyRender){S.dirtyRender=false;render()}}
@@ -76,13 +77,15 @@ function startApp(){
  <nav class="nav" id="bnav"></nav><button class="fab" data-act="add" aria-label="إضافة مهمة">${ico('plus')}</button></div>`;
  render();paintSync();tick();
  if(S.mode==='cloud'&&!S.__t){}}
-function navHtml(){return NAV.map(([k,l])=>`<button class="${S.view===k?'on':''}" data-act="nav" data-v="${k}">${ico(k)}<span>${l}</span></button>`).join('')}
+const navItems=()=>NAV.filter(([k])=>k!=='debts'||S.user.role==='admin');
+function navHtml(){return navItems().map(([k,l])=>`<button class="${S.view===k?'on':''}" data-act="nav" data-v="${k}">${ico(k)}<span>${l}</span></button>`).join('')}
 function render(){
  if(!$('#page'))return;
- $('#sideNav').innerHTML=navHtml();$('#bnav').innerHTML=NAV.map(([k,l])=>`<button class="${S.view===k?'on':''}" data-act="nav" data-v="${k}">${ico(k)}<span>${l.replace('مهامي ','').replace('سجل ','')}</span></button>`).join('');
+ $('#sideNav').innerHTML=navHtml();$('#bnav').innerHTML=navItems().map(([k,l])=>`<button class="${S.view===k?'on':''}" data-act="nav" data-v="${k}">${ico(k)}<span>${l.replace('مهامي ','').replace('سجل ','')}</span></button>`).join('');
+ document.body.classList.toggle('no-fab',S.view==='debts');
  $('#ttl').textContent=VT[S.view];$('#sideUser').textContent=(S.user.name||S.user.email||'')+(S.user.role==='admin'?' · مدير':' · موظف');
- const f=$('#filt');if(S.user.role==='admin'&&S.profiles.filter(p=>p.approved&&p.id!==S.user.id).length){f.innerHTML='<select id="fsel"><option value="all">الكل</option><option value="me">مهامي</option>'+S.profiles.filter(p=>p.approved&&p.id!==S.user.id).map(p=>`<option value="${p.id}">${E(p.name||p.email)}</option>`).join('')+'</select>';$('#fsel').value=S.filter;$('#fsel').onchange=e=>{S.filter=e.target.value;render()}}else f.innerHTML='';
- const V={home:vHome,today:vToday,cal:vCal,clients:vClients,log:vLog,rep:vRep,set:vSet}[S.view];$('#page').innerHTML=V();paintSync();
+ const f=$('#filt');if(S.view!=='debts'&&S.user.role==='admin'&&S.profiles.filter(p=>p.approved&&p.id!==S.user.id).length){f.innerHTML='<select id="fsel"><option value="all">الكل</option><option value="me">مهامي</option>'+S.profiles.filter(p=>p.approved&&p.id!==S.user.id).map(p=>`<option value="${p.id}">${E(p.name||p.email)}</option>`).join('')+'</select>';$('#fsel').value=S.filter;$('#fsel').onchange=e=>{S.filter=e.target.value;render()}}else f.innerHTML='';
+ const V={home:vHome,today:vToday,cal:vCal,clients:vClients,debts:vDebts,log:vLog,rep:vRep,set:vSet}[S.view];$('#page').innerHTML=V();paintSync();
  if(S.view==='rep')bindRep()}
 function assTag(r){if(S.user.role!=='admin'||!S.profiles.length)return'';const a=r.assignee||r.owner;return a&&a!==S.user.id?' · 👤 '+E(staffName(a)):''}
 function trow(o,showDate){const t=o.t,late=isLate(o),st=stOf(o);
@@ -97,7 +100,7 @@ function vHome(){
  const ua=upcomingAlerts();
  return `<div class="stats"><div class="stat s1" data-act="tf" data-f="today"><b>${to.length}</b><span>مهام اليوم</span><small>المطلوب تنفيذه اليوم</small></div><div class="stat s2" data-act="tf" data-f="done"><b>${done}</b><span>تم الإنجاز</span><small>مهام تم الانتهاء منها</small></div><div class="stat s3" data-act="tf" data-f="doing"><b>${doing}</b><span>قيد التنفيذ</span><small>مهام لم تكتمل</small></div><div class="stat s4" data-act="tf" data-f="late"><b>${late}</b><span>مهام متأخرة</span><small>تحتاج إلى متابعة</small></div></div>
  <div class="grid2"><div><div class="card"><h3>جدول اليوم · ${fmtD(td)}</h3>${to.length?`<div class="tblw"><table class="tbl"><tr><th>الساعة</th><th>المهمة</th><th>الحالة</th></tr>${to.map(o=>{const l=isLate(o),st=stOf(o);return `<tr data-act="open" data-id="${o.rec.id}" data-key="${E(o.key)}" style="cursor:pointer"><td>${o.time?fmtT(o.time):'طوال اليوم'}</td><td>${E(o.t.title)}${o.t.clientName?'<br><small class="muted">'+E(o.t.clientName)+'</small>':''}</td><td><span class="badge ${l?'b-late':'b-'+st}">${l?'متأخرة':ST[st]}</span></td></tr>`}).join('')}</table></div>`:'<div class="empty">لا توجد مهام اليوم. اضغط + لإضافة مهمة.</div>'}</div></div>
- <div><div class="card"><h3>أقرب موعد</h3>${nxt?trow(nxt,true):'<div class="empty">لا توجد مواعيد قادمة</div>'}</div>
+ <div>${debtsHomeCard()}<div class="card"><h3>أقرب موعد</h3>${nxt?trow(nxt,true):'<div class="empty">لا توجد مواعيد قادمة</div>'}</div>
  <div class="card"><h3>التنبيهات القادمة</h3>${ua.length?ua.map(x=>`<div class="trow" data-act="open" data-id="${x.o.rec.id}" data-key="${E(x.o.key)}"><div class="tm">${fmtT(p2(x.a.at.getHours())+':'+p2(x.a.at.getMinutes()))}<small>${fmtDs(dstr(x.a.at))}</small></div><div class="tt"><b>${E(x.o.t.title)}</b><span>${E(x.a.tx)}</span></div></div>`).join(''):'<div class="empty">لا توجد تنبيهات خلال 48 ساعة</div>'}${typeof Notification!=="undefined"&&Notification.permission!=='granted'?'<button class="btn sec sm" data-act="notif">تفعيل إشعارات المتصفح</button>':''}</div></div></div>`}
 function vToday(){const f=S.tf||'today';const td=today();let list=[];
  if(f==='today')list=occs(td,td);else if(f==='done')list=occs(td,td).filter(o=>stOf(o)==='done');else if(f==='doing')list=occs(addD(td,-60),addD(td,60)).filter(o=>stOf(o)==='doing');else if(f==='late')list=lateOccs();else if(f==='next')list=occs(addD(td,1),addD(td,7)).filter(o=>stOf(o)!=='done');

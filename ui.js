@@ -90,7 +90,7 @@ function showLogin(err,forceChooser,opts){
    const j=await authCall('token?grant_type=password',{email:rl,password:pw});
    const sn=mkSession(j);setSession(sn);localStorage.removeItem('mbt_local');
    await migrateLocal(sn.user.id);
-   S.__land=admin?'admin':'home';
+   S.__land='home';
    __fresh=true;boot()}
   catch(e){er.textContent=/Invalid login/i.test(e.message)?'البيانات غير صحيحة':(navigator.onLine?e.message:'لا يوجد اتصال بالإنترنت');$('#lGo').disabled=false}};
  $('#lEmail').focus()}
@@ -116,11 +116,13 @@ function startApp(){
  render();paintSync();tick();if(S.__land){S.view=S.__land;S.__land=null;render()}
  setTimeout(()=>{try{maybeAutoBackup()}catch(e){}},5000)
  if(S.mode==='cloud'&&!S.__t){}}
+const PINNED=['home','today','debts'];
 const navItems=()=>NAV.filter(([k])=>k!=='admin'||S.user.role==='admin').filter(([k])=>k!=='debts'||S.user.role==='admin'||(S.set&&S.set.debtsStaff!==false));
-function navHtml(){return navItems().map(([k,l])=>`<button class="${S.view===k?'on':''}" data-act="nav" data-v="${k}">${ico(k)}<span>${l}</span></button>`).join('')}
+function navHtml(){const it=navItems(),g=(arr,cls)=>`<div class="${cls}">`+arr.map(([k,l])=>`<button class="${S.view===k?'on':''}" data-act="nav" data-v="${k}">${ico(k)}<span>${l}</span></button>`).join('')+`</div>`;
+ return g(it.filter(([k])=>PINNED.includes(k)),'side-grp')+`<div class="side-sep"></div>`+g(it.filter(([k])=>!PINNED.includes(k)),'side-grp')}
 function render(){
  if(!$('#page'))return;
- $('#sideNav').innerHTML=navHtml();$('#bnav').innerHTML=navItems().map(([k,l])=>`<button class="${S.view===k?'on':''}" data-act="nav" data-v="${k}">${ico(k)}<span>${l.replace('مهامي ','').replace('سجل ','')}</span></button>`).join('');try{const nb=$('#bnav'),ab=nb&&nb.querySelector('.on');if(ab){const nr=nb.getBoundingClientRect(),ar=ab.getBoundingClientRect();if(ar.left<nr.left-2||ar.right>nr.right+2)ab.scrollIntoView({block:'nearest',inline:'center'})}}catch(e){}
+ $('#sideNav').innerHTML=navHtml();{const it=navItems(),bt=([k,l])=>`<button class="${S.view===k?'on':''}" data-act="nav" data-v="${k}">${ico(k)}<span>${l.replace('مهامي ','').replace('سجل ','')}</span></button>`;const nb=$('#bnav');nb.innerHTML=`<div class="navp">${it.filter(([k])=>PINNED.includes(k)).map(bt).join('')}</div><div class="navr">${it.filter(([k])=>!PINNED.includes(k)).map(bt).join('')}</div>`;try{document.documentElement.style.setProperty('--navh',nb.offsetHeight+'px')}catch(e){}}
  document.body.classList.toggle('no-fab',S.view==='debts'||S.view==='admin');
  $('#ttl').textContent=VT[S.view];document.title=(S.set&&S.set.short)||'MB Tech Tasks';try{const lk=document.querySelector('link[rel="icon"]');if(lk)lk.href=(S.set&&S.set.logo)?S.set.logo:'icon-192.png';const hi=document.querySelector('header .logo');if(hi)hi.src=logoSrc();const bi=document.querySelector('.side .brand img');if(bi)bi.src=logoSrc()}catch(e){}$('#sideUser').textContent=(S.user.name||S.user.username||'')+(S.user.job?' · '+S.user.job:'')+(S.user.role==='admin'?' · مدير':' · موظف');
  const f=$('#filt');if(S.view!=='debts'&&S.view!=='admin'&&S.user.role==='admin'&&S.profiles.filter(p=>p.approved&&p.id!==S.user.id).length){f.innerHTML='<select id="fsel"><option value="all">الكل</option><option value="me">مهامي</option>'+S.profiles.filter(p=>p.approved&&p.id!==S.user.id).map(p=>`<option value="${p.id}">${E(p.name||p.username||'')}</option>`).join('')+'</select>';$('#fsel').value=S.filter;$('#fsel').onchange=e=>{S.filter=e.target.value;render()}}else f.innerHTML='';

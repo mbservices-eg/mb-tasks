@@ -27,7 +27,7 @@ function vAdmin(){
  </div>
 
  <div class="card"><div class="row sp" style="margin-bottom:8px"><h3 style="margin:0">الموظفون والحسابات</h3><button class="btn ghost sm" data-act="adm_staff_add">+ موظف</button></div>
-  ${stf.length?stf.map(p=>`<div class="trow" style="cursor:default"><div class="tm">${E(p.role==='admin'?'مدير':'موظف')}<small>${p.approved?'معتمد':'موقوف'}</small></div><div class="tt"><b>${E(p.name||p.username||'')}</b><span>${p.job?E(p.job)+' · ':''}<span dir="ltr" style="unicode-bidi:plaintext">${E(p.username||'')}</span></span></div><div class="row" style="gap:6px"><button class="btn ghost sm" data-act="adm_staff_edit" data-id="${p.id}">إدارة</button><span class="badge ${p.approved?'b-done':'b-late'}">${p.approved?'معتمد':'موقوف'}</span></div></div>`).join(''):'<div class="empty" style="padding:10px">لا توجد حسابات ظاهرة.</div>'}
+  ${stf.length?stf.map(p=>`<div class="trow" style="cursor:default"><div class="tm">${E(p.role==='admin'?'مدير':'موظف')}<small>${p.approved?'معتمد':'موقوف'}</small></div><div class="tt"><b>${E(p.name||p.email||'')}</b><span dir="ltr" style="unicode-bidi:plaintext">${E(p.email||'')}${p.username?' · '+E(p.username):''}</span></div><div class="row" style="gap:6px"><button class="btn ghost sm" data-act="adm_staff_edit" data-id="${p.id}">إدارة</button><span class="badge ${p.approved?'b-done':'b-late'}">${p.approved?'معتمد':'موقوف'}</span></div></div>`).join(''):'<div class="empty" style="padding:10px">لا توجد حسابات ظاهرة.</div>'}
  </div>
 
  <div class="card"><h3>الديون</h3><div class="row sp"><div><b>إظهار صفحة الديون للموظفين</b><div class="sm muted">لو أغلقتها تختفي من قائمتهم ولا يستطيعون فتحها.</div></div><button class="btn ${st.debtsStaff?'ok':'ghost'} sm" data-act="adm_debts_toggle">${st.debtsStaff?'مفتوحة':'مغلقة'}</button></div></div>
@@ -38,9 +38,9 @@ function vAdmin(){
 function staffForm(p){
  const rec=p?S.profiles.find(x=>x.id===p):null;
  sheet(`<h2><span>${rec?'إدارة الحساب':'موظف جديد'}</span><button class="x" data-act="close">✕</button></h2>
- ${field('stUser','اسم المستخدم (بيدخل بيه)',`<input type="text" id="stUser" dir="ltr" placeholder="zad" value="${E(rec?(rec.username||''):'')}">`)}
- ${field('stName','الاسم الظاهر',`<input type="text" id="stName" placeholder="مثال: زياد محمد" value="${E(rec?rec.name||'':'' )}">`)}
- ${field('stJob','الوظيفة',`<input type="text" id="stJob" placeholder="مثال: خدمة عملاء" value="${E(rec?(rec.job||''):'')}">`)}
+ ${field('stName','الاسم',`<input type="text" id="stName" value="${E(rec?rec.name||'':'' )}">`)}
+ ${rec?'':field('stMail','البريد الإلكتروني',`<input type="email" id="stMail" dir="ltr" placeholder="name@example.com">`)}
+ ${field('stUser','اسم الدخول (اختياري)',`<input type="text" id="stUser" dir="ltr" placeholder="zad" value="${E(rec?(rec.username||''):'')}">`)}
  ${field(rec?'stPass2':'stPass',rec?'كلمة مرور جديدة (اتركها فارغة لعدم التغيير)':'كلمة المرور',`<input type="text" id="${rec?'stPass2':'stPass'}" dir="ltr" autocomplete="off" placeholder="6 أحرف على الأقل">`)}
  ${rec?`<div class="row wrap" style="margin:6px 0 10px"><button class="btn ghost sm" data-act="adm_staff_appr" data-id="${rec.id}">${rec.approved?'إيقاف الحساب':'اعتماد الحساب'}</button></div>`:''}
  <div class="err" id="stErr"></div>
@@ -56,15 +56,15 @@ function svcForm(id){
  <div class="row wrap"><button class="btn" style="flex:1" data-act="adm_svc_save" data-id="${r?r.id:''}">حفظ</button>${r?`<button class="btn bad sm" data-act="adm_svc_del" data-id="${r.id}">حذف</button>`:''}</div>`);
 }
 
-async function createStaff(name,email,password,username,job){
+async function createStaff(name,email,password,username){
  const r=await fetch(CFG.url+'/auth/v1/signup',{method:'POST',headers:{apikey:CFG.key,'Content-Type':'application/json'},body:JSON.stringify({email:email.toLowerCase(),password,data:{name}})});
  const j=await r.json().catch(()=>({}));
  if(!r.ok)throw new Error(j.msg||j.message||j.error_description||('خطأ '+r.status));
  const u=j.user||{};
  if(!u.id)throw new Error('تعذر إنشاء الحساب');
  if(Array.isArray(u.identities)&&u.identities.length===0)throw new Error('البريد مستخدم بالفعل');
- await api('/rest/v1/mbt_profiles',{method:'POST',headers:{Prefer:'return=minimal'},body:JSON.stringify({id:u.id,email:email.toLowerCase(),name,role:'staff',approved:true,username:username||null,job:job||null})});
- S.profiles.push({id:u.id,email:email.toLowerCase(),name,role:'staff',approved:true,username:username||null,job:job||null});
+ await api('/rest/v1/mbt_profiles',{method:'POST',headers:{Prefer:'return=minimal'},body:JSON.stringify({id:u.id,email:email.toLowerCase(),name,role:'staff',approved:true,username:username||null})});
+ S.profiles.push({id:u.id,email:email.toLowerCase(),name,role:'staff',approved:true,username:username||null});
  await metaSet('profiles',S.profiles);
  return u.id;
 }
@@ -92,17 +92,13 @@ document.addEventListener('click',async e=>{
   case'adm_staff_appr':{const p=S.profiles.find(x=>x.id===id);if(!p)return;await patchProfile(id,{approved:!p.approved});closeSheet();render();toast(p.approved?'تم الاعتماد':'تم الإيقاف');break}
   case'adm_staff_save':{const er=$('#stErr');er.textContent='';const nm=$('#stName').value.trim();
    try{
-    const un=($('#stUser').value||'').trim().toLowerCase(),jb=($('#stJob').value||'').trim();
-    if(!id){
-     const pw=$('#stPass').value;
-     if(!/^[a-z0-9._-]{3,20}$/.test(un)){er.textContent='اسم المستخدم 3 أحرف على الأقل، حروف إنجليزية صغيرة أو أرقام';return}
+    if(!id){const em=$('#stMail').value.trim(),pw=$('#stPass').value,un=$('#stUser').value.trim();
+     if(!em||!/@/.test(em)){er.textContent='اكتب بريدًا صحيحًا';return}
      if(!pw||pw.length<6){er.textContent='كلمة المرور 6 أحرف على الأقل';return}
-     const dup=await api('/rest/v1/mbt_profiles?username=eq.'+encodeURIComponent(un)+'&select=id');if(dup&&dup.length){er.textContent='اسم المستخدم مستخدم بالفعل';return}
-     await createStaff(nm||un,un+'@mb.local',pw,un,jb);closeSheet();render();toast('تم إنشاء الحساب');}
-    else{const pw=$('#stPass2').value;
-     if(un&&!/^[a-z0-9._-]{3,20}$/.test(un)){er.textContent='اسم المستخدم 3 أحرف على الأقل، حروف إنجليزية صغيرة أو أرقام';return}
-     if(un){const dup=await api('/rest/v1/mbt_profiles?username=eq.'+encodeURIComponent(un)+'&id=neq.'+encodeURIComponent(id)+'&select=id');if(dup&&dup.length){er.textContent='اسم المستخدم مستخدم بالفعل';return}}
-     await patchProfile(id,{name:nm||null,username:un||null,job:jb||null});
+     if(un){const dup=await api('/rest/v1/mbt_profiles?username=eq.'+encodeURIComponent(un)+'&select=id');if(dup&&dup.length){er.textContent='اسم الدخول مستخدم بالفعل';return}}
+     await createStaff(nm||em,em,pw,un);closeSheet();render();toast('تم إنشاء الحساب');}
+    else{const pw=$('#stPass2').value,un=$('#stUser').value.trim();
+     await patchProfile(id,{name:nm,username:un||null});
      if(pw){if(pw.length<6){er.textContent='كلمة المرور 6 أحرف على الأقل';return}await setPassword(id,pw)}
      closeSheet();render();toast('تم الحفظ');}
    }catch(err){if(/23505|duplicate key/i.test(String(err.message))){er.textContent='اسم الدخول أو البريد مستخدم بالفعل';return}

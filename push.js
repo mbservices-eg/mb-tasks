@@ -52,13 +52,16 @@ async function pushTest(){
 
 /* ---- بناء جدول التذكيرات ---- */
 const pushLeadMin=()=>{const v=+((S.cfg||{}).pushLead);return v>0?v:30};
+const pushHide=()=>!!(S.cfg&&S.cfg.pushHide);
 function pushLeadDays(){const v=+((S.cfg||{}).pushLeadDays);return v>=0&&v<=30?v:3}
 function pushRows(){
  const out=[],now=Date.now(),u=S.user.id;
  const add=(ms,kind,title,body,item,key)=>{
   if(!(ms>now-3600e3)||ms>now+41*864e5)return;
+  let t2=title,b2=body;
+  if(pushHide()){t2='تذكير — MB Tasks';b2=(kind==='digest')?'عندك متأخرات أو مواعيد مستنياك — افتح التطبيق':'عندك تذكير في ميعاد — افتح التطبيق'}
   out.push({id:kind+':'+item+':'+key+':'+Math.floor(ms/60000),user_id:u,at:new Date(ms).toISOString(),
-   title:String(title||'').slice(0,120),body:String(body||'').slice(0,240),item_id:item,occ_key:key,kind});};
+   title:String(t2||'').slice(0,120),body:String(b2||'').slice(0,240),item_id:item,occ_key:key,kind});};
  const lead=pushLeadMin(),LD=pushLeadDays(),late=[],tdy=[],ahead=[];
  for(const o of occs(addD(today(),-30),addD(today(),LD+1))){
   const t=o.t,rm=t.remind||{},done=stOf(o)==='done';
@@ -166,6 +169,7 @@ function pushCardHtml(){
   ${on?'<button class="btn sec sm" data-act="push_test">جرّب إشعار الآن</button><button class="btn ghost sm" data-act="push_off">إيقاف على الجهاز ده</button>':''}
  </div>
  <div class="fg" style="margin-top:10px"><label class="f"><span>تنبيه قبل الموعد بـ (دقيقة)</span><input type="number" id="spushlead" value="${pushLeadMin()}"></label><label class="f"><span>تذكير القادم قبلها بـ (أيام)</span><input type="number" id="spushdays" value="${pushLeadDays()}"></label></div>
+ <label class="chk" style="margin-top:10px"><input type="checkbox" id="spushhide" ${pushHide()?'checked':''}> إخفاء تفاصيل الإشعار على شاشة القفل (اسم المهمة/العميل/الدين)</label>
  <button class="btn sec sm" data-act="push_lead">حفظ المدد</button>
  ${nx.length?`<div style="margin-top:12px"><b class="sm">التذكيرات الجاية</b>${nx.map(r=>{const dt=new Date(r.at);return `<div class="trow"><div class="tm">${fmtT(p2(dt.getHours())+':'+p2(dt.getMinutes()))}<small>${fmtDs(dstr(dt))}</small></div><div class="tt"><b>${E(r.title)}</b><span>${E(r.body)}</span></div></div>`}).join('')}</div>`:'<p class="sm muted" style="margin-top:10px">مفيش تذكيرات قادمة دلوقتي.</p>'}
  <p class="sm muted">الإشعار بيوصل والتطبيق مقفول، بصوت واهتزاز، واسم المهمة بيبان على شاشة القفل. وكمان تذكير بالمتأخرات (مهام ومواعيد وديون) الساعة 9 الصبح و5 العصر.</p></div>`;

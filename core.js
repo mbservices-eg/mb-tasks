@@ -54,7 +54,8 @@ async function saveRec(kind,id,data,extra={}){
  if(kind==='service'){rec.deleted?S.services.delete(id):S.services.set(id,rec)}
  if(kind==='backup'){rec.deleted?S.backups.delete(id):S.backups.set(id,rec)}
  if(kind==='setting'){S.set=rec.deleted?{}:data}
- scheduleSync();return rec}
+ scheduleSync();try{if(window.mbtPushQueue)mbtPushQueue()}catch(e){}
+ return rec}
 const saveTask=(t,assignee)=>saveRec('task',t.id,t,{assignee:assignee!==undefined?assignee:undefined});
 async function delRec(rec){await saveRec(rec.kind,rec.id,rec.data,{deleted:true,assignee:rec.assignee})}
 

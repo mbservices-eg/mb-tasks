@@ -95,7 +95,9 @@ function pushRows(){
   if(T.length)parts.push('النهاردة ('+T.length+'): '+cut(T,2));
   if(A.length)parts.push('قادم ('+A.length+'): '+cut(A,2));
   const body=parts.join(' · ');
-  const title='MB: '+(L.length?L.length+' متأخر':'')+(L.length&&(T.length||A.length)?' · ':'')+(T.length?T.length+' النهاردة':'')+(T.length&&A.length?' · ':'')+(A.length?A.length+' قادم':'');
+  const first=String(L[0]||T[0]||A[0]||'').replace(/^(مهمة|موعد|دين|تسليم|علينا): /,'');
+  const total=L.length+T.length+A.length;
+  const title=(L.length?'متأخر: ':T.length?'النهاردة: ':'قادم: ')+first+(total>1?' +'+(total-1):'');
   for(let d=0;d<7;d++)for(const h of [9,17]){const ms=+new Date(addD(today(),d)+'T'+p2(h)+':00:00');add(ms,'digest',title,body,'_digest',d+'-'+h)}
  }
  return out;

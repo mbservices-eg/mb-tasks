@@ -233,7 +233,7 @@ document.addEventListener('click',async e=>{const el=e.target.closest('[data-act
   case'push_off':await pushDisable();break;
   case'push_test':await pushTest();break;
   case'push_lead':{S.cfg.pushLead=+($('#spushlead').value)||30;S.cfg.pushLeadDays=Math.max(0,Math.min(30,+($('#spushdays').value)||0));await saveCfg();toast('تم الحفظ');try{await pushQueue(true)}catch(e){}render();break}
-  case'notif':if(typeof Notification==='undefined')toast('المتصفح لا يدعم الإشعارات');else Notification.requestPermission().then(p=>{toast(p==='granted'?'تم تفعيل الإشعارات':'لم يتم السماح');render()});break;
+  case'notif':if(typeof Notification==='undefined'||!pushSupported())toast('المتصفح لا يدعم الإشعارات');else await pushEnable();break;
   case'setpin':pinScreen('set',()=>startApp());S.view='set';break;
   case'rmpin':if(confirm('إلغاء القفل؟')){localStorage.removeItem('mbt_pin');render()}break;
   case'lockNow':lockNow();break;

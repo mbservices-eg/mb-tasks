@@ -116,7 +116,11 @@ async function pushQueue(force){
  }catch(e){console.warn('pushQueue',e)}
  pushBusy=false;
 }
-function pushNext(n){const now=Date.now();return pushRows().filter(r=>+new Date(r.at)>now).sort((a,b)=>a.at<b.at?-1:1).slice(0,n||6)}
+function pushNext(n){const now=Date.now(),seen={},out=[];
+ for(const r of pushRows().filter(r=>+new Date(r.at)>now).sort((a,b)=>a.at<b.at?-1:1)){
+  const k=r.title+'|'+r.body;if(r.kind==='digest'){if(seen[k])continue;seen[k]=1}
+  out.push(r);if(out.length>=(n||6))break}
+ return out}
 function mbtPushInit(){
  if(!pushEnabled())return;
  setTimeout(()=>pushQueue(),3000);

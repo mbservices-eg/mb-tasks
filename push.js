@@ -63,7 +63,7 @@ function pushRows(){
   out.push({id:kind+':'+item+':'+key+':'+Math.floor(ms/60000),user_id:u,at:new Date(ms).toISOString(),
    title:String(t2||'').slice(0,120),body:String(b2||'').slice(0,240),item_id:item,occ_key:key,kind});};
  const lead=pushLeadMin(),LD=pushLeadDays(),late=[],tdy=[],ahead=[];
- for(const o of occs(addD(today(),-30),addD(today(),LD+1))){
+ for(const o of occs(addD(today(),-30),addD(today(),14))){
   const t=o.t,rm=t.remind||{},done=stOf(o)==='done';
   const base=new Date(o.date+'T'+(o.time||'09:00')+':00');
   const dd=diffD(o.date,today());

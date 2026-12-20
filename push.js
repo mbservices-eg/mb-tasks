@@ -172,5 +172,5 @@ function pushCardHtml(){
  <label class="chk" style="margin-top:10px"><input type="checkbox" id="spushhide" ${pushHide()?'checked':''}> إخفاء تفاصيل الإشعار على شاشة القفل (اسم المهمة/العميل/الدين)</label>
  <button class="btn sec sm" data-act="push_lead">حفظ المدد</button>
  ${nx.length?`<div style="margin-top:12px"><b class="sm">التذكيرات الجاية</b>${nx.map(r=>{const dt=new Date(r.at);return `<div class="trow"><div class="tm">${fmtT(p2(dt.getHours())+':'+p2(dt.getMinutes()))}<small>${fmtDs(dstr(dt))}</small></div><div class="tt"><b>${E(r.title)}</b><span>${E(r.body)}</span></div></div>`}).join('')}</div>`:'<p class="sm muted" style="margin-top:10px">مفيش تذكيرات قادمة دلوقتي.</p>'}
- <p class="sm muted">الإشعار بيوصل والتطبيق مقفول، بصوت واهتزاز، واسم المهمة بيبان على شاشة القفل. وكمان تذكير بالمتأخرات (مهام ومواعيد وديون) الساعة 9 الصبح و5 العصر.</p></div>`;
+ <p class="sm muted">الإشعار بيوصل والتطبيق مقفول، بصوت واهتزاز، واسم المهمة بيبان على شاشة القفل. وكمان تذكير بالمتأخرات (مهام ومواعيد وديون) الساعة 9 الصبح و5 العصر.</p><p class="sm muted">لو الإشعار بيوصل صامت: إعدادات أندرويد ← التطبيقات ← MB Tasks ← الإشعارات ← القناة ← اختار نغمة + اهتزاز + الأهمية «عاجل».</p></div>`;
 }
